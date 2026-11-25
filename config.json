@@ -1,0 +1,29 @@
+{
+  "campaign": "SypherPK $7,500 Clipping Campaign (Content Rewards / Reach)",
+  "creators_line": "Sypher, Replays & Maddynf",
+  "submit_url": "https://contentrewards.com/c/campaigns/f2c529a0-6777-4e8a-b50b-4c8bd4e4d90f",
+  "overlay_tag": "SYPHER x REPLAYS x MADDYNF",
+  "required_hashtags": ["#fortnitecreative", "#uefn"],
+  "extra_hashtags": ["#fortnite", "#sypherpk", "#shorts"],
+  "tags": ["fortnite", "sypherpk", "sypher", "replays", "maddynf", "uefn", "fortnite creative", "fortnite clips"],
+
+  "sources": [
+    {"name": "sypher",  "url": "https://www.twitch.tv/videos/2929935152", "start": "00:45:50", "end": "03:45:50"},
+    {"name": "replays", "url": "https://www.twitch.tv/videos/2929917089", "start": "01:06:07", "end": "03:03:10"},
+    {"name": "maddynf", "url": "https://www.twitch.tv/videos/2929952825", "start": "00:25:00", "end": "02:22:00"}
+  ],
+
+  "clips_per_source": 10,
+  "clip_min_sec": 20,
+  "clip_max_sec": 58,
+
+  "timezone": "Asia/Kolkata",
+  "fixed_slot": "07:30",
+  "candidate_slots": ["03:30", "22:30"],
+  "tests_per_candidate": 3,
+  "eval_after_hours": 48,
+  "low_queue_warning": 4,
+
+  "gemini_model": "gemini-2.5-flash",
+  "whisper_model": "base.en"
+}
