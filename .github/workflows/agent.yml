@@ -1,0 +1,44 @@
+name: Agent (daily check, weekly review)
+
+on:
+  schedule:
+    - cron: "30 4 * * *"   # daily ~10:00 IST; strategy review every 7 days
+  workflow_dispatch:
+    inputs:
+      review:
+        description: "Force a strategy review now"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency: daily
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests google-api-python-client google-auth
+      - run: python src/agent.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE_REVIEW: ${{ github.event_name == 'workflow_dispatch' && inputs.review }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+      - if: always()
+        run: |
+          git config user.name "clipbot"
+          git config user.email "clipbot@users.noreply.github.com"
+          git add strategy.json queue.json 2>/dev/null || true
+          git commit -m "Agent: weekly strategy update" || exit 0
+          git pull --rebase && git push
