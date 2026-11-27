@@ -7,7 +7,8 @@
       "slot": "test",
       "ist_date": "2026-11-26",
       "publish_at": "2026-11-26T02:34:10.405088+00:00",
-      "views": null
+      "views": null,
+      "missing": true
     },
     {
       "file": "maddynf_01.mp4",
@@ -16,7 +17,26 @@
       "slot": "test",
       "ist_date": "2026-11-26",
       "publish_at": "2026-11-26T03:06:38.979082+00:00",
-      "views": null
+      "views": 1,
+      "likes": 0,
+      "comments": 0,
+      "privacy": "public",
+      "upload_status": "processed",
+      "views_24h": 1
+    },
+    {
+      "file": "replays_01.mp4",
+      "video_id": "-to1Kw10Huk",
+      "url": "https://youtube.com/shorts/-to1Kw10Huk",
+      "slot": "21:30",
+      "post_day": "2026-11-27",
+      "publish_at": "2026-11-27T16:00:01.607347+00:00",
+      "title": "Replays Hits 2,000 Speed on the Treadmill!",
+      "hook": "WAIT FOR IT",
+      "source": "replays",
+      "duration": 58,
+      "views": null,
+      "views_24h": null
     }
   ],
   "second_slot": null,
