@@ -37,13 +37,16 @@ def models(key):
 def call_gemini(key, prompt, temperature=0.7):
     """Return Gemini's JSON text. Tries models in order; retries busy ones briefly."""
     errors = []
+    deadline = time.time() + 300  # never wait more than 5 minutes in total
     for name in models(key):
         for attempt in range(3):
+            if time.time() > deadline:
+                raise RuntimeError("Gemini busy for 5 minutes: " + "; ".join(errors[-6:]))
             try:
                 r = requests.post(f"{API}/{name}:generateContent?key={key}", json={
                     "contents": [{"parts": [{"text": prompt}]}],
                     "generationConfig": {"responseMimeType": "application/json", "temperature": temperature},
-                }, timeout=180)
+                }, timeout=90)
             except requests.RequestException as e:
                 errors.append(f"{name}: {e}")
                 time.sleep(5)

@@ -80,7 +80,7 @@ def health(state, queue, todo, now):
     for r in gh_json(["run", "list", "--limit", "30", "--json", "workflowName,conclusion,createdAt"]):
         if r.get("conclusion") == "failure" and r.get("createdAt", "") >= since:
             problems.append(f"workflow failed: {r['workflowName']} at {r['createdAt'][:16]}Z")
-    for p in state["posted"][-6:]:
+    for p in [x for x in state["posted"] if x.get("slot") != "test"][-6:]:
         if p.get("missing"):
             problems.append(f"video {p['url']} is gone from YouTube")
         elif p.get("privacy") and p["privacy"] != "public":
