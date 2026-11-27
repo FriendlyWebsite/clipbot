@@ -1,0 +1,46 @@
+name: Post Shorts live
+
+on:
+  schedule:
+    # Backup only: GitHub's timer runs late. cron-job.org triggers this at the same times on the minute.
+    - cron: "35 1,2,3,14,15,16,17 * * *"   # 25 min before each IST slot 07:30-09:30 and 20:30-23:30
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Post one Short right now (test)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: post
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests google-api-python-client google-auth
+      - run: python src/daily.py
+        env:
+          TEST_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.test }}
+          GH_TOKEN: ${{ github.token }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+      - if: always()
+        run: |
+          git config user.name "clipbot"
+          git config user.email "clipbot@users.noreply.github.com"
+          git add state.json 2>/dev/null || exit 0
+          git commit -m "Log posted Short" || exit 0
+          git pull --rebase && git push
