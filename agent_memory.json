@@ -1,0 +1,30 @@
+{
+  "log": [
+    {
+      "date": "2026-11-27",
+      "health": "One video (azrqURFlshM) was removed or deleted from YouTube; automated posting pipeline is operating normally.",
+      "insights": "With zero measured Shorts so far, we have no empirical data on slot timings, clip lengths, or streamer POV performance. The queue features 20 ready clips balanced across Sypher, Replays, and Maddynf. Our priority is establishing baseline view metrics across initial test posts without over-adjusting prematurely.",
+      "done": [
+        "updated the style guide for future clips"
+      ],
+      "refused": [],
+      "problems": [
+        "video https://youtube.com/shorts/azrqURFlshM is gone from YouTube"
+      ]
+    }
+  ],
+  "hypotheses": [
+    {
+      "id": "h1_sypher_pov",
+      "statement": "SypherPK clips will generate higher average view counts than other streamer POVs due to stronger brand search volume.",
+      "status": "testing",
+      "evidence": "0 measured shorts currently available. Awaiting performance metrics from initial posts."
+    },
+    {
+      "id": "h2_milestone_titles",
+      "statement": "Titles highlighting specific numerical achievements (e.g., '2,000 Speed') yield higher click-through rates.",
+      "status": "testing",
+      "evidence": "Baseline monitoring queued for replays_01.mp4 and sypher_02.mp4."
+    }
+  ]
+}
