@@ -44,9 +44,9 @@
       "end": "02:22:00"
     }
   ],
-  "clips_per_source": 10,
-  "clip_min_sec": 20,
-  "clip_max_sec": 58,
+  "clips_per_source": 12,
+  "clip_min_sec": 15,
+  "clip_max_sec": 35,
   "timezone": "Asia/Kolkata",
   "fixed_slot": "07:30",
   "candidate_slots": [
@@ -67,5 +67,7 @@
   ],
   "posts_per_day": 2,
   "gemini_model": "gemini-2.5-flash",
-  "whisper_model": "base.en"
+  "whisper_model": "base.en",
+  "ramp_until": "2026-12-14",
+  "ramp_posts_per_day": 1
 }
