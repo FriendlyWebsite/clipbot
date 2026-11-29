@@ -2,6 +2,11 @@ name: Make clips (run once per campaign)
 
 on:
   workflow_dispatch:
+    inputs:
+      replace:
+        description: "Replace the unposted clips with this new batch"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -61,6 +66,8 @@ jobs:
         with:
           path: queues
       - run: python src/merge_queue.py queues
+        env:
+          REPLACE_OLD: ${{ inputs.replace }}
       - run: python src/save_state.py "Add new clips to queue" queue.json
       - name: Fix placeholder titles if Gemini was down
         run: |
