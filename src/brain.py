@@ -11,35 +11,53 @@ from datetime import datetime, timedelta, timezone
 NAMES = ("sypher", "replays", "maddynf")
 
 
+def num(v):
+    """A clean non-negative number, or None for anything odd (strings, NaN, negatives)."""
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return f if f == f and f >= 0 else None
+
+
+def when(p):
+    try:
+        return datetime.fromisoformat(str(p.get("publish_at")).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
 def score(p):
     """Fair performance score for a posted Short: log of its 24-hour views (None until known)."""
-    v = p.get("views_24h")
+    v = num(p.get("views_24h")) if isinstance(p, dict) else None
     return None if v is None else math.log1p(v)
 
 
 def measured(posted):
-    return [p for p in posted if score(p) is not None and p.get("slot") != "test"]
+    return [p for p in posted if isinstance(p, dict) and score(p) is not None and p.get("slot") != "test"]
 
 
 def refresh_stats(yt, posted, now):
     """Update views/likes/comments for recent Shorts; freeze views_24h once a Short is 24h old."""
-    recent = [p for p in posted if now - datetime.fromisoformat(p["publish_at"]) < timedelta(days=10)]
+    recent = [p for p in posted if isinstance(p, dict) and p.get("video_id") and when(p)
+              and now - when(p) < timedelta(days=10)]
     for i in range(0, len(recent), 50):
         batch = recent[i:i + 50]
         res = yt.videos().list(part="statistics,status", id=",".join(p["video_id"] for p in batch)).execute()
-        info = {it["id"]: it for it in res.get("items", [])}
+        info = {it.get("id"): it for it in (res or {}).get("items") or [] if isinstance(it, dict)}
         for p in batch:
             it = info.get(p["video_id"])
             if not it:
                 p["missing"] = True  # deleted or removed from YouTube
                 continue
-            s = it.get("statistics", {})
-            p["views"] = int(s.get("viewCount", 0))
-            p["likes"] = int(s.get("likeCount", 0))
-            p["comments"] = int(s.get("commentCount", 0))
-            p["privacy"] = it.get("status", {}).get("privacyStatus")
-            p["upload_status"] = it.get("status", {}).get("uploadStatus")
-            age = now - datetime.fromisoformat(p["publish_at"])
+            p.pop("missing", None)
+            s = it.get("statistics") or {}
+            p["views"] = int(num(s.get("viewCount")) or 0)
+            p["likes"] = int(num(s.get("likeCount")) or 0)
+            p["comments"] = int(num(s.get("commentCount")) or 0)
+            p["privacy"] = (it.get("status") or {}).get("privacyStatus")
+            p["upload_status"] = (it.get("status") or {}).get("uploadStatus")
+            age = now - when(p)
             if p.get("views_24h") is None and age >= timedelta(hours=24):
                 p["views_24h"] = p["views"]
 
@@ -55,7 +73,7 @@ def group_stats(posted, key):
 
 
 def length_bucket(p):
-    d = p.get("duration")
+    d = num(p.get("duration"))
     if not d:
         return None
     return "short (<30s)" if d < 30 else "medium (30-45s)" if d < 45 else "long (45s+)"
@@ -63,9 +81,16 @@ def length_bucket(p):
 
 def plan_slots(posted, arms, strategy, default_slot, per_day=2):
     """Pick today's posting times: best-so-far + most-worth-testing (UCB bandit)."""
-    avoid = set(strategy.get("avoid_slots", []))
-    usable = [a for a in arms if a not in avoid] or list(arms)
-    pinned = [a for a in strategy.get("pinned_slots", []) if a in usable][:per_day]
+    def slot_list(v):
+        return [s for s in v if isinstance(s, str)] if isinstance(v, list) else []
+    strategy = strategy if isinstance(strategy, dict) else {}
+    arms = list(dict.fromkeys(arms))
+    per_day = max(1, min(int(per_day), len(arms)))
+    avoid = set(slot_list(strategy.get("avoid_slots")))
+    usable = [a for a in arms if a not in avoid]
+    if len(usable) < per_day:
+        usable = list(arms)
+    pinned = list(dict.fromkeys(a for a in slot_list(strategy.get("pinned_slots")) if a in usable))[:per_day]
     if len(pinned) >= per_day:
         return pinned
 

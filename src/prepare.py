@@ -147,10 +147,15 @@ Candidates:
         if isinstance(picks, dict):  # sometimes wrapped like {"clips": [...]}
             picks = next((v for v in picks.values() if isinstance(v, list)), [])
         good = []
-        for p in picks:
-            if not p.get("title"):
+        for p in picks if isinstance(picks, list) else []:
+            if not isinstance(p, dict) or not isinstance(p.get("title"), str) or not p["title"].strip():
                 continue
-            s, e = float(p["start"]), float(p["end"])
+            try:
+                s, e = float(p["start"]), float(p["end"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if not isinstance(p.get("hook"), str) or not p["hook"].strip():
+                p["hook"] = "WAIT FOR IT"
             e = min(max(e, s + CLIP_MIN), s + CLIP_MAX)  # fix lengths instead of dropping the pick
             good.append({**p, "start": s, "end": e})
         print(f"Gemini picked {len(good)} clips", flush=True)

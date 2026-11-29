@@ -64,15 +64,39 @@ def busy(workflow):
     return any(r.get("status") != "completed" for r in runs)
 
 
+def actions_minutes_this_month(now):
+    """Rough GitHub Actions minutes used this month (private repos get 2000 free). None if public/unknown."""
+    try:
+        vis = subprocess.run(["gh", "repo", "view", "--json", "visibility", "-q", ".visibility"],
+                             capture_output=True, text=True).stdout.strip()
+        if vis.upper() == "PUBLIC":
+            return None
+        runs = gh_json(["run", "list", "--limit", "500", "--created", f">={now.strftime('%Y-%m-01')}",
+                        "--json", "workflowName,startedAt,updatedAt"])
+        total = 0
+        for r in runs:
+            s = datetime.fromisoformat(r["startedAt"].replace("Z", "+00:00"))
+            e = datetime.fromisoformat(r["updatedAt"].replace("Z", "+00:00"))
+            mins = max(1, -(-int((e - s).total_seconds()) // 60))
+            total += mins * (3 if "clips" in r.get("workflowName", "").lower() else 1)
+        return total
+    except Exception as e:
+        print("could not estimate Actions minutes:", e)
+        return None
+
+
 # ------------------------------------------------------------------ 1. health check
 def health(state, queue, todo, now):
     problems = []
     for plan in state.get("plan_history", [])[-3:]:
-        for slot in plan["slots"]:
-            h, m = map(int, slot.split(":"))
-            d = datetime.fromisoformat(plan["date"])
-            t = datetime(d.year, d.month, d.day, h, m, tzinfo=timezone(timedelta(hours=5, minutes=30)))
-            made = datetime.fromisoformat(plan.get("created", "2000-01-01T00:00:00+00:00"))
+        for slot in (plan.get("slots") or []) if isinstance(plan, dict) else []:
+            try:
+                h, m = map(int, slot.split(":"))
+                d = datetime.fromisoformat(plan["date"])
+                t = datetime(d.year, d.month, d.day, h, m, tzinfo=timezone(timedelta(hours=5, minutes=30)))
+                made = datetime.fromisoformat(plan.get("created", "2000-01-01T00:00:00+00:00"))
+            except (KeyError, ValueError, TypeError, AttributeError):
+                continue
             if t > made and now - t > timedelta(hours=2) and not any(
                     p.get("post_day") == plan["date"] and slot in (p.get("slot"), p.get("makeup_for"))
                     for p in state["posted"]):
@@ -81,7 +105,8 @@ def health(state, queue, todo, now):
     for r in gh_json(["run", "list", "--limit", "30", "--json", "workflowName,conclusion,createdAt"]):
         if r.get("conclusion") == "failure" and r.get("createdAt", "") >= since:
             problems.append(f"workflow failed: {r['workflowName']} at {r['createdAt'][:16]}Z")
-    for p in [x for x in state["posted"] if x.get("slot") != "test"][-6:]:
+    for p in [x for x in state["posted"] if isinstance(x, dict) and x.get("slot") != "test"][-6:]:
+        p.setdefault("url", f"https://youtube.com/shorts/{p.get('video_id')}")
         if p.get("missing"):
             problems.append(f"video {p['url']} is gone from YouTube")
         elif p.get("privacy") and p["privacy"] != "public":
@@ -90,6 +115,9 @@ def health(state, queue, todo, now):
             problems.append(f"video {p['url']} upload {p['upload_status']}")
     if len(todo) <= CFG["low_queue_warning"]:
         problems.append(f"only {len(todo)} clips left in the queue")
+    used = actions_minutes_this_month(now)
+    if used is not None and used > 1500:
+        problems.append(f"GitHub free minutes: about {used} of 2000 used this month; posting stops if they run out")
     generic = [c for c in todo if GENERIC in c.get("title", "")]
     if generic:
         problems.append(f"{len(generic)} queued clips still have placeholder titles")
@@ -102,11 +130,18 @@ def apply_actions(actions, queue, todo, strategy, n_measured, now, has_problems=
     todo_files = {c["file"] for c in todo}
     by_file = {c["file"]: c for c in queue}
     retitles = skips = 0
+    if not isinstance(strategy.get("skipped"), list):
+        strategy["skipped"] = []
+
+    def strs(v):
+        return [x for x in v if isinstance(x, str)] if isinstance(v, list) else []
     for a in actions if isinstance(actions, list) else []:
+        if not isinstance(a, dict):
+            continue
         t = a.get("type")
         if t == "retitle":
             f, title = a.get("file"), str(a.get("title", "")).strip()
-            if (f in todo_files and retitles < 10 and 10 <= len(title) <= 60 and "#" not in title
+            if (isinstance(f, str) and f in todo_files and retitles < 10 and 10 <= len(title) <= 60 and "#" not in title
                     and re.search(r"sypher|replays|maddy", title, re.I)):
                 by_file[f]["title"] = title
                 retitles += 1
@@ -114,7 +149,7 @@ def apply_actions(actions, queue, todo, strategy, n_measured, now, has_problems=
             else:
                 refused.append(f"retitle {f}")
         elif t == "reorder":
-            order = [f for f in a.get("order", []) if f in todo_files]
+            order = list(dict.fromkeys(f for f in strs(a.get("order")) if f in todo_files))
             if order:
                 first = [by_file[f] for f in order]
                 rest = [c for c in queue if c["file"] in todo_files and c["file"] not in order]
@@ -123,7 +158,7 @@ def apply_actions(actions, queue, todo, strategy, n_measured, now, has_problems=
                 done.append(f"re-ranked the queue (next up: {order[0]})")
         elif t == "skip":
             f = a.get("file")
-            if f in todo_files and skips < 5:
+            if isinstance(f, str) and f in todo_files and skips < 5:
                 strategy.setdefault("skipped", [])
                 if f not in strategy["skipped"]:
                     strategy["skipped"].append(f)
@@ -133,7 +168,7 @@ def apply_actions(actions, queue, todo, strategy, n_measured, now, has_problems=
                 refused.append(f"skip {f}")
         elif t == "unskip":
             f = a.get("file")
-            if f in strategy.get("skipped", []):
+            if isinstance(f, str) and f in strategy["skipped"]:
                 strategy["skipped"].remove(f)
                 done.append(f"brought back {f}")
         elif t == "set_clip_length":
@@ -159,8 +194,8 @@ def apply_actions(actions, queue, todo, strategy, n_measured, now, has_problems=
             if n_measured < 4:
                 refused.append("posting-time change (not enough data yet)")
                 continue
-            pin = [s for s in a.get("pin", []) if s in ARMS][:2]
-            avoid = [s for s in a.get("avoid", []) if s in ARMS and s not in pin]
+            pin = list(dict.fromkeys(s for s in strs(a.get("pin")) if s in ARMS))[:2]
+            avoid = list(dict.fromkeys(s for s in strs(a.get("avoid")) if s in ARMS and s not in pin))
             if len(ARMS) - len(avoid) < 2:
                 avoid = avoid[:len(ARMS) - 2]
             strategy["pinned_slots"], strategy["avoid_slots"] = pin, avoid
@@ -274,6 +309,14 @@ Return ONLY JSON:
             decision = decision[0] if decision else {}
     except Exception as e:
         print("agent reasoning failed:", e)
+    if not isinstance(decision, dict):
+        decision = {}
+    for k in ("health", "insights", "message_to_owner"):  # keep reports and memory small and readable
+        if k in decision:
+            decision[k] = str(decision[k])[:600] if decision[k] is not None else None
+    if isinstance(decision.get("hypotheses"), list):
+        decision["hypotheses"] = [{kk: str(vv)[:300] for kk, vv in h.items()}
+                                  for h in decision["hypotheses"] if isinstance(h, dict)][:12]
 
     done, refused = apply_actions(decision.get("actions", []), queue, todo, strategy, len(measured), now,
                                   has_problems=bool(problems))

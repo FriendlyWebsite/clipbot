@@ -30,7 +30,24 @@ ARMS = CFG.get("slot_arms", [CFG["fixed_slot"]] + CFG["candidate_slots"])
 
 
 def load(path, default):
-    return json.loads(path.read_text()) if path.exists() else default
+    """Read a JSON file; if it is corrupted, fall back to the newest good version in git history."""
+    if not path.exists():
+        return default
+    try:
+        return json.loads(path.read_text())
+    except ValueError:
+        print(f"{path.name} is corrupted; looking for the last good version", flush=True)
+    for back in range(1, 10):
+        r = subprocess.run(["git", "show", f"HEAD~{back}:{path.name}"], capture_output=True, text=True, cwd=ROOT)
+        if r.returncode != 0:
+            break
+        try:
+            data = json.loads(r.stdout)
+            path.write_text(json.dumps(data, indent=2))
+            return data
+        except ValueError:
+            continue
+    return default
 
 
 def youtube():
@@ -98,15 +115,21 @@ def find_slot(now):
     return best
 
 
+def upload_title(clip):
+    title = f"{clip['title']} {' '.join(CFG['required_hashtags'])}"
+    return title if len(title) <= 100 else clip["title"][:100]
+
+
+def is_title_of(title, clip):
+    t, ct = (title or "").strip(), clip.get("title", "").strip()
+    return bool(ct) and (t == upload_title(clip) or t == ct[:100] or t.startswith(ct + " "))
+
+
 def upload(yt, clip):
-    tags_line = " ".join(CFG["required_hashtags"])
-    title = f"{clip['title']} {tags_line}"
-    if len(title) > 100:
-        title = clip["title"][:100]
     desc = (f"{clip['title']}\n\n{CFG['creators_line']} playing Fortnite together.\n\n"
             + " ".join(CFG["required_hashtags"] + CFG["extra_hashtags"]))
     body = {
-        "snippet": {"title": title, "description": desc, "tags": CFG["tags"], "categoryId": "20",
+        "snippet": {"title": upload_title(clip), "description": desc, "tags": CFG["tags"], "categoryId": "20",
                     "defaultLanguage": "en", "defaultAudioLanguage": "en"},
         "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False,
                    "containsSyntheticMedia": False},
@@ -119,18 +142,114 @@ def upload(yt, clip):
     return resp["id"], resp.get("status", {}).get("privacyStatus", "unknown")
 
 
+def recent_uploads(yt, limit=15):
+    """The channel's latest uploads straight from YouTube, the source of truth."""
+    ch = yt.channels().list(part="contentDetails", mine=True).execute()
+    playlist = ch["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
+    res = yt.playlistItems().list(part="snippet", playlistId=playlist, maxResults=limit).execute()
+    out = []
+    for it in res.get("items", []):
+        sn = it.get("snippet", {})
+        vid = sn.get("resourceId", {}).get("videoId")
+        if vid:
+            out.append({"title": sn.get("title", ""), "video_id": vid, "published": sn.get("publishedAt")})
+    return out
+
+
+def nearest_arm(local_time):
+    def gap(a):
+        h, m = map(int, a.split(":"))
+        return abs((local_time - local_time.replace(hour=h, minute=m, second=0, microsecond=0)).total_seconds())
+    return min(ARMS, key=gap)
+
+
+def reconcile(yt, queue, state):
+    """Record any of our Shorts that is live on YouTube but missing from state.json
+    (a save that failed, or an upload whose reply got lost). Prevents re-posting the same clip."""
+    try:
+        ups = recent_uploads(yt)
+    except Exception as e:
+        print("could not check YouTube uploads:", repr(e)[:200], flush=True)
+        return []
+    known = {p.get("video_id") for p in state["posted"]}
+    posted_files = {p["file"] for p in state["posted"]}
+    found = []
+    for u in reversed(ups):  # oldest first
+        if u["video_id"] in known:
+            continue
+        clip = next((c for c in queue if c["file"] not in posted_files and is_title_of(u["title"], c)), None)
+        if not clip:
+            continue
+        try:
+            when = datetime.fromisoformat(u["published"].replace("Z", "+00:00"))
+        except (AttributeError, ValueError):
+            when = datetime.now(timezone.utc)
+        local = when.astimezone(TZ)
+        state["posted"].append({
+            "file": clip["file"], "video_id": u["video_id"], "url": f"https://youtube.com/shorts/{u['video_id']}",
+            "slot": nearest_arm(local), "post_day": local.date().isoformat(), "publish_at": when.isoformat(),
+            "title": clip.get("title"), "hook": clip.get("hook"), "source": clip.get("source"),
+            "duration": clip.get("duration"), "said": (clip.get("said") or "")[:300],
+            "views": None, "views_24h": None, "recovered": True})
+        posted_files.add(clip["file"])
+        found.append(clip["file"])
+    if found:
+        print("recovered posts missing from state.json:", found, flush=True)
+        STATE.write_text(json.dumps(state, indent=2))
+    return found
+
+
+def shingles(text):
+    w = re.findall(r"[a-z0-9']+", (text or "").lower())
+    return {" ".join(w[i:i + 3]) for i in range(len(w) - 2)}
+
+
+def same_moment(a, b):
+    """True when two clips' transcripts overlap a lot: the same moment from another streamer's POV."""
+    A, B = shingles(a), shingles(b)
+    if len(A) < 10 or len(B) < 10:
+        return False
+    return len(A & B) / min(len(A), len(B)) >= 0.12
+
+
+def pick_clip(todo, queue, state):
+    """Next clip in queue order, but skip ones showing a moment we already posted from another POV."""
+    by_file = {c["file"]: c for c in queue}
+    recent = [(p.get("said") or by_file.get(p["file"], {}).get("said")) for p in state["posted"][-30:]]
+    recent = [r for r in recent if r]
+    for c in todo:
+        if not any(same_moment(c.get("said"), r) for r in recent):
+            return c, [x for x in todo if x is not c]
+    return todo[0], todo[1:]
+
+
 def main():
-    queue = load(QUEUE, [])
+    queue = [c for c in load(QUEUE, []) if isinstance(c, dict) and c.get("file")]
+    for c in queue:  # never fail an upload because of a half-written queue entry
+        if not isinstance(c.get("title"), str) or not c["title"].strip():
+            c["title"] = f"{CFG['creators_line']} Fortnite moment"
+        c["said"] = c.get("said") or ""
     state = load(STATE, {"posted": []})
+    if not isinstance(state, dict):
+        state = {"posted": []}
+    state.setdefault("posted", [])
     strategy = load(STRATEGY, {})
+    if not isinstance(strategy, dict):
+        strategy = {}
     test_run = os.environ.get("TEST_RUN") == "true"
     now = datetime.now(timezone.utc)
     makeup_for = None
 
+    yt = youtube()
+    reconcile(yt, queue, state)
+
     if not test_run:
-        pause = strategy.get("pause_until")
-        if pause and now < datetime.fromisoformat(pause):
-            print(f"Posting paused by the agent until {pause}: {strategy.get('pause_reason', '')}")
+        try:
+            pause = datetime.fromisoformat(strategy.get("pause_until") or "2000-01-01T00:00:00+00:00")
+        except (TypeError, ValueError):
+            pause = None
+        if pause and now < pause:
+            print(f"Posting paused by the agent until {pause.isoformat()}: {strategy.get('pause_reason', '')}")
             return
         found = find_slot(now)
         if not found:
@@ -176,7 +295,6 @@ def main():
         telegram("⚠️ ClipBot: the clip queue is empty. Send Claude a new campaign to clip.")
         return
 
-    yt = youtube()
     try:
         brain.refresh_stats(yt, state["posted"], now)
     except Exception as e:
@@ -186,7 +304,8 @@ def main():
     todo = [c for c in todo if c["file"] not in bad] or todo
     DL.mkdir(exist_ok=True)
     clip = None
-    for cand in todo[:5]:
+    while todo and clip is None:
+        cand, todo = pick_clip(todo, queue, state)
         r = subprocess.run(["gh", "release", "download", "clips", "-p", cand["file"], "-D", str(DL), "--clobber"])
         if r.returncode == 0 and (DL / cand["file"]).exists() and (DL / cand["file"]).stat().st_size > 100_000:
             clip = cand
@@ -194,6 +313,8 @@ def main():
         print(f"could not download {cand['file']}; skipping it", flush=True)
         state.setdefault("bad_clips", []).append(cand["file"])
         STATE.write_text(json.dumps(state, indent=2))
+        if len(state["bad_clips"]) > 40:
+            break
     if clip is None:
         telegram("⚠️ ClipBot couldn't download any clip from GitHub. I'll try again at the next slot.")
         raise SystemExit(1)
@@ -203,22 +324,42 @@ def main():
         print(f"Waiting {int(wait)}s until {slot} IST...", flush=True)
         time.sleep(wait)
 
-    # The old connection goes stale during the wait, so upload on a fresh one and retry network errors.
+    # Upload on a fresh connection (the old one goes stale during the wait). Before any retry, ask YouTube
+    # whether the upload actually went through, so a lost reply never causes a duplicate post.
+    known_ids = {p.get("video_id") for p in state["posted"]}
     vid = privacy = None
     for attempt in range(4):
         try:
             vid, privacy = upload(youtube(), clip)
             break
         except Exception as e:
-            print(f"upload attempt {attempt + 1} failed: {e!r}", flush=True)
-            if "invalid_grant" in str(e) or "invalid_client" in str(e):
+            msg = str(e)
+            print(f"upload attempt {attempt + 1} failed: {e!r}"[:500], flush=True)
+            if "invalid_grant" in msg or "invalid_client" in msg:
                 telegram("❌ ClipBot: YouTube sign-in has expired, so I can't post.\n"
                          "This is the one thing I can't fix myself. Open Claude and say "
                          "\"YouTube token expired\" and I'll walk you through a 2-minute fix.")
                 raise RuntimeError("ClipBot already alerted") from e
+            if any(k in msg for k in ("quotaExceeded", "uploadLimitExceeded", "dailyLimitExceeded")):
+                telegram("❌ ClipBot: YouTube's daily upload limit was hit, so this Short wasn't posted.\n"
+                         "Limits reset at 1:30 PM IST; I'll post at the next time slot after that.")
+                raise RuntimeError("ClipBot already alerted") from e
+            time.sleep(20)
+            try:
+                y = youtube()
+                hit = next((u for u in recent_uploads(y) if u["video_id"] not in known_ids
+                            and is_title_of(u["title"], clip)), None)
+                if hit:
+                    vid = hit["video_id"]
+                    items = y.videos().list(part="status", id=vid).execute().get("items", [])
+                    privacy = items[0]["status"]["privacyStatus"] if items else "public"
+                    print(f"upload had actually gone through: {vid}", flush=True)
+                    break
+            except Exception as e2:
+                print("could not double-check YouTube:", repr(e2)[:200], flush=True)
             if attempt == 3:
                 telegram(f"❌ ClipBot couldn't upload the {slot} IST Short after 4 tries.\n"
-                         f"Error: {str(e)[:300]}\nI'll make it up automatically at the next time slot today.")
+                         f"Error: {msg[:300]}\nI'll make it up automatically at the next time slot today.")
                 raise RuntimeError("ClipBot already alerted") from e
             time.sleep(15 * (attempt + 1))
     posted_at = datetime.now(timezone.utc)
@@ -227,7 +368,7 @@ def main():
         "file": clip["file"], "video_id": vid, "url": url, "slot": slot,
         "post_day": posted_at.astimezone(TZ).date().isoformat(),
         "publish_at": posted_at.isoformat(), "title": clip.get("title"), "hook": clip.get("hook"),
-        "source": clip.get("source"), "duration": clip.get("duration"),
+        "source": clip.get("source"), "duration": clip.get("duration"), "said": (clip.get("said") or "")[:300],
         "views": None, "views_24h": None, "makeup_for": makeup_for,
     })
     STATE.write_text(json.dumps(state, indent=2))
@@ -239,7 +380,7 @@ def main():
     else:
         text += "👉 "
     text += f"Submit the link on Content Rewards before {deadline} IST:\n{CFG.get('submit_url', '')}"
-    left = len(todo) - 1
+    left = len(todo)
     if left <= CFG["low_queue_warning"]:
         text += f"\n⚠️ Only {left} clips left in the queue."
     problem = call_me(privacy != "public")

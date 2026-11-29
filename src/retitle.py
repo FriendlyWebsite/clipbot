@@ -94,7 +94,9 @@ Clips:
         data = json.loads(text)
         if isinstance(data, dict):
             data = next((v for v in data.values() if isinstance(v, list)), [])
-        titles = {t["file"]: t["title"].strip() for t in data if t.get("title")}
+        titles = {t["file"]: t["title"].strip() for t in (data if isinstance(data, list) else [])
+                  if isinstance(t, dict) and isinstance(t.get("file"), str)
+                  and isinstance(t.get("title"), str) and t["title"].strip() and "#" not in t["title"]}
     except Exception as e:
         fail(f"Could not read Gemini's answer ({e}): {text[:400]}")
 
