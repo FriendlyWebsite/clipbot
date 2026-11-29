@@ -1,17 +1,21 @@
-"""Cut one campaign VOD into ready-to-post vertical Shorts.
+"""Cut one campaign VOD into ready-to-post vertical Shorts (v2 format).
 
 Usage: python src/prepare.py <source_name>
 Output: out/<source>/<source>_NN.mp4 + out/<source>/queue.json
+
+v2: short clips (15-35s) that start on the action, a hook written for each clip, the game zoomed to
+fill most of the phone screen, and big captions. Only the audio of the full VOD section is downloaded
+for analysis; the chosen moments are then downloaded in 1080p, which is faster and sharper.
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import wave
 from pathlib import Path
 
 import numpy as np
-import requests
 
 from gem import call_gemini
 
@@ -20,9 +24,13 @@ CFG = json.loads((ROOT / "config.json").read_text())
 WORK = ROOT / "work"
 OUT = ROOT / "out"
 STRAT_PATH = ROOT / "strategy.json"
-STRAT = json.loads(STRAT_PATH.read_text()) if STRAT_PATH.exists() else {}
-CLIP_MIN = STRAT.get("clip_min_sec", CFG["clip_min_sec"])
-CLIP_MAX = STRAT.get("clip_max_sec", CFG["clip_max_sec"])
+try:
+    STRAT = json.loads(STRAT_PATH.read_text()) if STRAT_PATH.exists() else {}
+except ValueError:
+    STRAT = {}
+CLIP_MIN = int(STRAT.get("clip_min_sec", CFG["clip_min_sec"]))
+CLIP_MAX = int(STRAT.get("clip_max_sec", CFG["clip_max_sec"]))
+PAD_BEFORE, PAD_AFTER = 3, 2
 
 
 def run(cmd):
@@ -35,21 +43,49 @@ def hms(t):
     return h * 3600 + m * 60 + s
 
 
+def to_hms(sec):
+    sec = max(0, sec)
+    return f"{int(sec // 3600):02d}:{int(sec % 3600 // 60):02d}:{sec % 60:06.3f}"
+
+
+def duration_of(path):
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
+                       capture_output=True, text=True)
+    try:
+        return float(r.stdout.strip())
+    except ValueError:
+        return None
+
+
 # ---------------------------------------------------------------- download
-def download(src):
+def download_audio(src):
+    """Audio of the eligible VOD section only (small and fast); used to find the moments."""
     WORK.mkdir(exist_ok=True)
-    video = WORK / f"{src['name']}.mp4"
-    if not video.exists():
-        run([
-            "yt-dlp", "-f", "b[height<=720]/b",
-            "--download-sections", f"*{src['start']}-{src['end']}",
-            "-o", str(video), src["url"],
-        ])
     audio = WORK / f"{src['name']}.wav"
-    if not audio.exists():
-        run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(video),
-             "-ac", "1", "-ar", "16000", str(audio)])
-    return video, audio
+    if audio.exists():
+        return audio
+    raw = WORK / f"{src['name']}_audio.m4a"
+    if not raw.exists():
+        try:
+            run(["yt-dlp", "-f", "Audio_Only/ba/worst", "--download-sections", f"*{src['start']}-{src['end']}",
+                 "-o", str(raw), src["url"]])
+        except subprocess.CalledProcessError:  # no audio-only stream: take the smallest video
+            run(["yt-dlp", "-f", "worst", "--download-sections", f"*{src['start']}-{src['end']}",
+                 "-o", str(raw), src["url"]])
+    run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw), "-ac", "1", "-ar", "16000", str(audio)])
+    return audio
+
+
+def download_moment(src, abs_start, abs_end, path):
+    """One moment in up to 1080p, with a little padding; returns how many seconds to skip at the start."""
+    want_start = abs_start - PAD_BEFORE
+    run(["yt-dlp", "-f", "b[height<=1080]/bv*[height<=1080]+ba/b", "--download-sections",
+         f"*{to_hms(want_start)}-{to_hms(abs_end + PAD_AFTER)}", "--merge-output-format", "mp4",
+         "-o", str(path), src["url"]])
+    got = duration_of(path)
+    wanted = (abs_end + PAD_AFTER) - want_start
+    lead = max(0.0, (got or wanted) - wanted)  # the cut snaps to an earlier keyframe
+    return PAD_BEFORE + lead
 
 
 # ---------------------------------------------------------------- analysis
@@ -66,25 +102,25 @@ def loudness_per_second(audio):
 def transcribe(audio, word_timestamps=False):
     from faster_whisper import WhisperModel
     model = WhisperModel(CFG["whisper_model"], device="cpu", compute_type="int8")
-    segs, _ = model.transcribe(str(audio), vad_filter=True, word_timestamps=word_timestamps)
+    segs, _ = model.transcribe(str(audio), vad_filter=True, word_timestamps=word_timestamps, language="en")
     return list(segs)
 
 
-def candidate_windows(z, segments, used=(), win=45, count=30):
+def candidate_windows(z, segments, used=(), win=40, count=36):
     speech = np.zeros(len(z))
     for s in segments:
         speech[int(s.start): int(s.end) + 1] += 1
     scores = []
-    for start in range(0, max(1, len(z) - win), 5):
+    for start in range(0, max(1, len(z) - win), 4):
         w = z[start: start + win]
-        top = np.sort(w)[-8:].mean()  # hype peaks
+        top = np.sort(w)[-6:].mean()  # hype peaks
         talk = min(speech[start: start + win].mean(), 1.0)
         scores.append((top + 0.5 * talk, start))
     scores.sort(reverse=True)
     chosen = []
     for score, start in scores:
         if any(start < u_end and start + win > u_start for u_start, u_end in used):
-            continue  # already clipped this moment in an earlier batch
+            continue  # this moment was already posted
         if all(abs(start - c[1]) >= win for c in chosen):
             chosen.append((score, start))
         if len(chosen) >= count:
@@ -92,57 +128,50 @@ def candidate_windows(z, segments, used=(), win=45, count=30):
     out = []
     for i, (score, start) in enumerate(chosen):
         end = start + win
-        text = " ".join(s.text.strip() for s in segments if s.end > start - 10 and s.start < end + 10)
-        out.append({"id": i, "start": max(0, start - 10), "end": end + 10,
-                    "score": round(float(score), 2), "text": text[:1200]})
+        peak = start + int(np.argmax(z[start:end]))
+        lines = [f"[{int(s.start)}] {s.text.strip()}" for s in segments if s.end > start - 8 and s.start < end + 8]
+        out.append({"id": i, "start": max(0, start - 8), "end": end + 8, "loudest_second": peak,
+                    "score": round(float(score), 2), "transcript": " ".join(lines)[:1400]})
     return out
 
 
-def gemini_model(key):
-    """Pick the newest stable Gemini Flash model this key can use (model names get retired)."""
-    import re
-    try:
-        r = requests.get(f"https://generativelanguage.googleapis.com/v1beta/models?key={key}&pageSize=200",
-                         timeout=30)
-        r.raise_for_status()
-        names = [m["name"].split("/")[-1] for m in r.json().get("models", [])
-                 if "generateContent" in m.get("supportedGenerationMethods", [])]
-        skip = ("lite", "image", "tts", "live", "audio", "embed", "exp", "preview", "8b", "learnlm",
-                "robotics", "computer", "nano", "gemma")
-
-        def score(n):
-            v = re.search(r"gemini-(\d+(?:\.\d+)?)", n)
-            return (not any(s in n for s in skip), "flash" in n, float(v.group(1)) if v else 0, -len(n))
-        cands = [n for n in names if n.startswith("gemini")]
-        if cands:
-            best = max(cands, key=score)
-            print("Using Gemini model:", best, flush=True)
-            return best
-    except Exception as e:
-        print("Could not list Gemini models:", e)
-    return CFG["gemini_model"]
+def fallback_hook(text):
+    """A hook taken from what they actually say, never a generic phrase."""
+    for part in re.split(r"(?<=[!?.])\s+", re.sub(r"\[\d+\]\s*", "", text or "")):
+        words = part.strip().split()
+        if 2 <= len(words) <= 7 and part.strip().endswith(("!", "?")):
+            return " ".join(words).upper()[:40]
+    return "SYPHER, REPLAYS & MADDY GO CRAZY"
 
 
 def gemini_pick(cands, n):
     key = os.environ.get("GEMINI_API_KEY")
     if not key:
         return None
-    prompt = f"""You pick the best moments from a Fortnite stream where SypherPK, Replays and Maddynf play together.
-Below are {len(cands)} candidate windows (seconds from start), with a loudness/hype score and what was said.
-Pick the {n} most entertaining, self-contained moments for YouTube Shorts (funny, clutch, hype, chaotic reactions).
-For each, choose a tight start/end inside its window, {CLIP_MIN}-{CLIP_MAX} seconds long, starting right before the action.
+    prompt = f"""You are an expert YouTube Shorts editor. The footage is a Fortnite stream where SypherPK, Replays and
+Maddynf play together. Below are {len(cands)} candidate windows (seconds from the start) with a hype score,
+the loudest second, and a timestamped transcript ([seconds] text).
+
+Pick the {n} moments with the best chance of going viral as Shorts: a clear, instantly understandable payoff
+(clutch play, funny fail, chaotic reaction, big surprise) that makes sense to a stranger with no context.
+For each pick:
+- "start": begin 1-2 seconds BEFORE the action starts. No warm-up talk; the first second must already be interesting.
+- "end": cut right after the payoff/reaction lands. Total length {CLIP_MIN}-{CLIP_MAX} seconds; shorter is better.
+- "hook": 3-7 word on-screen text in CAPS that makes people stay to see the payoff, specific to THIS clip
+  (e.g. "REPLAYS STEALS THE GOLDEN EGG", "SYPHER DID NOT SEE THIS COMING"). Never generic like "WAIT FOR IT".
+- "title": catchy English title, max 60 chars, names Sypher, Replays or Maddynf, no hashtags, positive tone,
+  must match what actually happens in the clip.
+- "why": one short phrase on why this will hold viewers.
+Skip moments that only make sense with earlier context. Never mock or hate on the streamers.
 {("What has worked on this channel: " + STRAT["moment_guidance"]) if STRAT.get("moment_guidance") else ""}
 {("Title style that works: " + STRAT["title_guidance"]) if STRAT.get("title_guidance") else ""}
 {("Hook style that works: " + STRAT["hook_guidance"]) if STRAT.get("hook_guidance") else ""}
-Write:
-- "title": catchy English YouTube Shorts title, max 60 chars, must name Sypher, Replays or Maddynf, no hashtags, positive tone (never mock or hate on them).
-- "hook": 2-6 word English on-screen hook in caps.
-Return ONLY a JSON array: [{{"id":0,"start":123,"end":160,"title":"...","hook":"..."}}]
+Return ONLY a JSON array: [{{"id":0,"start":123,"end":148,"hook":"...","title":"...","why":"..."}}]
 
 Candidates:
 {json.dumps(cands)}"""
     try:
-        text = call_gemini(key, prompt, 0.7)
+        text = call_gemini(key, prompt, 0.6)
         picks = json.loads(text)
         if isinstance(picks, dict):  # sometimes wrapped like {"clips": [...]}
             picks = next((v for v in picks.values() if isinstance(v, list)), [])
@@ -154,10 +183,12 @@ Candidates:
                 s, e = float(p["start"]), float(p["end"])
             except (KeyError, TypeError, ValueError):
                 continue
-            if not isinstance(p.get("hook"), str) or not p["hook"].strip():
-                p["hook"] = "WAIT FOR IT"
-            e = min(max(e, s + CLIP_MIN), s + CLIP_MAX)  # fix lengths instead of dropping the pick
-            good.append({**p, "start": s, "end": e})
+            hook = p.get("hook") if isinstance(p.get("hook"), str) else ""
+            if not hook.strip() or "WAIT FOR IT" in hook.upper():
+                src = next((c for c in cands if c["id"] == p.get("id")), {})
+                p["hook"] = fallback_hook(src.get("transcript"))
+            e = min(max(e, s + CLIP_MIN), s + CLIP_MAX)
+            good.append({**p, "start": max(0.0, s), "end": e})
         print(f"Gemini picked {len(good)} clips", flush=True)
         if not good:
             print(f"Gemini returned nothing usable: {text[:300]}", flush=True)
@@ -179,87 +210,118 @@ def ass_escape(s):
 
 
 def build_ass(words, hook, duration, path):
-    head = f"""[Script Info]
+    head = """[Script Info]
 ScriptType: v4.00+
 PlayResX: 1080
 PlayResY: 1920
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Cap,DejaVu Sans,78,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,1,0,0,0,100,100,0,0,1,6,2,2,60,60,520,1
-Style: Hook,DejaVu Sans,70,&H0000E5FF,&H0000E5FF,&H00000000,&H64000000,1,0,0,0,100,100,0,0,1,6,2,8,60,60,260,1
-Style: Tag,DejaVu Sans,44,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,1,0,0,0,100,100,0,0,1,4,1,8,60,60,180,1
+Style: Cap,DejaVu Sans,92,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,1,0,0,0,100,100,0,0,1,8,3,2,50,50,330,1
+Style: Hot,DejaVu Sans,92,&H0000E5FF,&H0000E5FF,&H00000000,&H96000000,1,0,0,0,100,100,0,0,1,8,3,2,50,50,330,1
+Style: Hook,DejaVu Sans,84,&H0000E5FF,&H0000E5FF,&H00000000,&H96000000,1,0,0,0,100,100,0,0,1,8,3,8,50,50,250,1
+Style: Tag,DejaVu Sans,40,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,1,0,0,0,100,100,0,0,1,4,1,8,50,50,120,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     lines = [
         f"Dialogue: 0,{ass_time(0)},{ass_time(duration)},Tag,,0,0,0,,{ass_escape(CFG['overlay_tag'])}",
-        f"Dialogue: 0,{ass_time(0)},{ass_time(min(duration, 4))},Hook,,0,0,0,,{ass_escape(hook.upper())}",
+        f"Dialogue: 0,{ass_time(0)},{ass_time(min(duration, 3.5))},Hook,,0,0,0,,{{\\fad(0,250)}}{ass_escape(hook.upper())}",
     ]
     chunk = []
+
+    def flush(ch):
+        text = " ".join(x.word.strip() for x in ch).upper()
+        style = "Hot" if text.endswith(("!", "?")) else "Cap"
+        lines.append(f"Dialogue: 1,{ass_time(ch[0].start)},{ass_time(ch[-1].end + 0.05)},{style},,0,0,0,,"
+                     f"{{\\fscx115\\fscy115\\t(0,80,\\fscx100\\fscy100)}}{ass_escape(text)}")
     for w in words:
+        if w.start < 0 or w.end > duration + 0.5:
+            continue
         chunk.append(w)
         if len(chunk) == 3 or w.word.strip().endswith((".", "!", "?", ",")):
-            text = " ".join(x.word.strip() for x in chunk).upper()
-            lines.append(f"Dialogue: 1,{ass_time(chunk[0].start)},{ass_time(chunk[-1].end)},Cap,,0,0,0,,{ass_escape(text)}")
+            flush(chunk)
             chunk = []
     if chunk:
-        text = " ".join(x.word.strip() for x in chunk).upper()
-        lines.append(f"Dialogue: 1,{ass_time(chunk[0].start)},{ass_time(chunk[-1].end)},Cap,,0,0,0,,{ass_escape(text)}")
+        flush(chunk)
     Path(path).write_text(head + "\n".join(lines) + "\n", encoding="utf-8")
 
 
-def render(video, start, end, hook, out_path):
+def render(raw, skip, length, hook, out_path):
     tmp = WORK / "cut.mp4"
-    run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(start), "-to", str(end), "-i", str(video),
-         "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-c:a", "aac", str(tmp)])
+    run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{skip:.3f}", "-i", str(raw), "-t", f"{length:.3f}",
+         "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-c:a", "aac", "-b:a", "192k", str(tmp)])
     wav = WORK / "cut.wav"
     run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(tmp), "-ac", "1", "-ar", "16000", str(wav)])
     words = [w for s in transcribe(wav, word_timestamps=True) for w in (s.words or [])]
     ass = WORK / "cut.ass"
-    build_ass(words, hook, end - start, ass)
-    vf = ("[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=20:2[bg];"
-          "[0:v]scale=1080:-2[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,"
+    build_ass(words, hook, length, ass)
+    # Game zoomed into a big centre square (fills ~56% of the screen instead of ~32%), blurred copy behind.
+    vf = ("[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=25:3,eq=brightness=-0.08[bg];"
+          "[0:v]crop='min(iw,ih)':ih,scale=1080:-2:flags=lanczos[fg];"
+          "[bg][fg]overlay=(W-w)/2:(H-h)/2-60,"
           f"ass={ass}[v]")
     run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(tmp), "-filter_complex", vf,
-         "-map", "[v]", "-map", "0:a", "-r", "30", "-c:v", "libx264", "-preset", "veryfast",
-         "-crf", "21", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k",
+         "-map", "[v]", "-map", "0:a", "-r", "30", "-c:v", "libx264", "-preset", "medium",
+         "-crf", "19", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k",
          "-movflags", "+faststart", str(out_path)])
 
 
 # ---------------------------------------------------------------- main
+def posted_windows(name, offset):
+    """Moments already posted from this POV (never clip those again)."""
+    try:
+        queue = json.loads((ROOT / "queue.json").read_text())
+        posted = {p["file"] for p in json.loads((ROOT / "state.json").read_text()).get("posted", [])}
+    except (OSError, ValueError):
+        return []
+    return [(c["vod_start"] - offset, c["vod_end"] - offset) for c in queue
+            if c.get("source") == name and c["file"] in posted and "vod_start" in c]
+
+
+def next_number(name):
+    try:
+        queue = json.loads((ROOT / "queue.json").read_text())
+    except (OSError, ValueError):
+        queue = []
+    nums = [int(m.group(1)) for c in queue for m in [re.search(rf"{name}_(\d+)", c.get("file", ""))] if m]
+    return max(nums or [0]) + 1
+
+
 def main(name):
     src = next(s for s in CFG["sources"] if s["name"] == name)
     out_dir = OUT / name
     out_dir.mkdir(parents=True, exist_ok=True)
-    video, audio = download(src)
+    audio = download_audio(src)
     offset = hms(src["start"])
-    old_queue = json.loads((ROOT / "queue.json").read_text()) if (ROOT / "queue.json").exists() else []
-    mine = [c for c in old_queue if c.get("source") == name]
-    used = [(c["vod_start"] - offset, c["vod_end"] - offset) for c in mine]
-    next_no = max([int(c["file"].rsplit("_", 1)[1].split(".")[0]) for c in mine] or [0]) + 1
     z = loudness_per_second(audio)
     segments = transcribe(audio)
-    cands = candidate_windows(z, segments, used)
+    cands = candidate_windows(z, segments, posted_windows(name, offset))
     n = CFG["clips_per_source"]
     picks = gemini_pick(cands, n)
     if not picks:
-        picks = [{"id": c["id"], "start": c["start"] + 5, "end": c["start"] + 5 + CLIP_MAX,
-                  "title": "Sypher, Replays & Maddynf went CRAZY here", "hook": "WAIT FOR IT"}
+        length = (CLIP_MIN + CLIP_MAX) // 2
+        picks = [{"id": c["id"], "start": max(0, c["loudest_second"] - length * 0.45),
+                  "end": max(0, c["loudest_second"] - length * 0.45) + length,
+                  "title": "Sypher, Replays & Maddynf went CRAZY here", "hook": fallback_hook(c["transcript"])}
                  for c in cands[:n]]
     queue = []
-    for i, p in enumerate(picks, next_no):
+    for i, p in enumerate(picks, next_number(name)):
         fname = f"{name}_{i:02d}.mp4"
         start, end = float(p["start"]), float(p["end"])
+        raw = WORK / f"raw_{i}.mp4"
         try:
-            render(video, start, end, p.get("hook", "WAIT FOR IT"), out_dir / fname)
+            skip = download_moment(src, offset + start, offset + end, raw)
+            render(raw, skip, end - start, p.get("hook") or "SYPHER, REPLAYS & MADDY", out_dir / fname)
         except subprocess.CalledProcessError as e:
-            print("render failed, skipping:", e)
+            print("clip failed, skipping:", e)
             continue
-        said = next((c["text"] for c in cands if c["id"] == p.get("id")), "")[:300]
-        queue.append({"file": fname, "source": name, "title": p["title"].strip(), "said": said,
-                      "hook": p.get("hook", "WAIT FOR IT"), "duration": round(end - start),
+        finally:
+            raw.unlink(missing_ok=True)
+        said = re.sub(r"\[\d+\]\s*", "", next((c["transcript"] for c in cands if c["id"] == p.get("id")), ""))[:300]
+        queue.append({"file": fname, "source": name, "title": p["title"].strip()[:90], "said": said,
+                      "hook": p.get("hook"), "duration": round(end - start), "format": "v2",
                       "vod_start": offset + start, "vod_end": offset + end})
     (out_dir / "queue.json").write_text(json.dumps(queue, indent=2))
     print(f"made {len(queue)} clips for {name}")

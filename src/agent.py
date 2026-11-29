@@ -251,8 +251,9 @@ def main():
     if any(GENERIC in c.get("title", "") for c in todo) and not busy("retitle.yml"):
         subprocess.run(["gh", "workflow", "run", "retitle.yml"])
 
+    fmt = {c["file"]: c.get("format", "v1") for c in queue}
     recent = [{k: p.get(k) for k in ("title", "hook", "source", "slot", "duration", "views_24h", "views",
-                                     "likes", "comments")}
+                                     "likes", "comments")} | {"format": fmt.get(p.get("file"), "v1")}
               | {"hours_live": round((now - datetime.fromisoformat(p["publish_at"])).total_seconds() / 3600)}
               for p in state["posted"][-15:] if p.get("slot") != "test"]
     facts = {
@@ -270,7 +271,9 @@ def main():
 Replays and Maddynf for a paid clipping campaign: $2 per 1,000 views, payouts only once a Short passes 10,000 views).
 Your goal: maximise total views and the number of Shorts that pass 10,000 views.
 The owner must submit each Short within 30 minutes of posting, so posting times are limited to these IST slots
-when the owner is awake: {ARMS}. The code posts 2 Shorts a day at slots it plans with a bandit (best + one to test).
+when the owner is awake: {ARMS}. The code posts {CFG.get("ramp_posts_per_day", 1)} Short a day until {CFG.get("ramp_until")}
+(new-channel ramp), then {CFG.get("posts_per_day", 2)} a day, at slots it plans with a bandit (best + one to test).
+Clips marked format "v2" are the new style (15-35s, specific hook, zoomed game); compare v2 against older clips.
 
 Think like an analyst: compare against your earlier hypotheses, decide what the data now says, and act.
 With little data (measured_shorts < 4) focus on improving titles/order and stating hypotheses; do not over-react

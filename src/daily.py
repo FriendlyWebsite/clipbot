@@ -8,7 +8,7 @@ import os
 import re
 import subprocess
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -95,6 +95,13 @@ def call_me(private):
     if r.status_code != 200 or any(b in low for b in bad):
         return text[:220] or f"HTTP {r.status_code}"
     return None
+
+
+def posts_today(day):
+    """New-channel ramp: fewer posts a day until ramp_until, then the normal number."""
+    if CFG.get("ramp_until") and day < CFG["ramp_until"]:
+        return CFG.get("ramp_posts_per_day", 1)
+    return CFG.get("posts_per_day", 2)
 
 
 def slot_time(slot, day):
@@ -259,8 +266,10 @@ def main():
         day = when.date().isoformat()
         plan = state.get("plan", {})
         if plan.get("date") != day:
-            slots = brain.plan_slots(state["posted"], ARMS, strategy, CFG["fixed_slot"],
-                                     CFG.get("posts_per_day", 2))
+            per_day = posts_today(day)
+            slots = brain.plan_slots(state["posted"], ARMS, strategy, CFG["fixed_slot"], max(2, per_day))
+            if per_day < len(slots):  # 1 a day: alternate the best time and a time still being tested
+                slots = [slots[date.fromisoformat(day).toordinal() % 2]] if per_day == 1 else slots[:per_day]
             plan = {"date": day, "slots": slots, "created": now.isoformat()}
             state["plan"] = plan
             state.setdefault("plan_history", []).append(plan)
@@ -272,7 +281,7 @@ def main():
             # Self-heal: if an earlier planned slot today failed, post in this slot instead.
             missed = [s for s in plan["slots"] if slot_time(s, when.date()) + timedelta(minutes=15) < now
                       and not any(s in (p["slot"], p.get("makeup_for")) for p in done_today)]
-            if missed and len(done_today) < CFG.get("posts_per_day", 2):
+            if missed and len(done_today) < posts_today(day):
                 print(f"Planned slot {missed[0]} was missed; making it up at {slot}.")
                 makeup_for = missed[0]
             else:
@@ -281,7 +290,7 @@ def main():
         if any(p["slot"] == slot for p in done_today):
             print(f"{slot} already posted today.")
             return
-        if len(done_today) >= CFG.get("posts_per_day", 2):
+        if len(done_today) >= posts_today(day):
             print("Daily limit reached.")
             return
     else:
