@@ -27,6 +27,19 @@
       "done": [],
       "refused": [],
       "problems": []
+    },
+    {
+      "date": "2026-11-29",
+      "health": "Posting pipeline experienced a workflow execution failure at 2026-11-29T01:35Z while attempting to post live.",
+      "insights": "With only 2 measured Shorts (Replays at 21:30 IST returning 7 views; Sypher at 07:30 IST returning 3 views), data remains limited. Early view counts across both 58-second uploads average 5 views per Short. We are prioritizing baseline measurement across untested IST slots and all streamer POVs before drawing firm conclusions.",
+      "done": [
+        "retitled replays_03.mp4 \u2192 \u201cReplays Clutch Egg Play in Fortnite!\u201d",
+        "retitled sypher_03.mp4 \u2192 \u201cSypher Pulls Off an Unreal Fortnite Play!\u201d"
+      ],
+      "refused": [],
+      "problems": [
+        "workflow failed: Post Shorts live at 2026-11-29T01:35Z"
+      ]
     }
   ],
   "hypotheses": [
@@ -34,13 +47,13 @@
       "id": "h1_sypher_pov",
       "statement": "SypherPK clips will generate higher average view counts than other streamer POVs due to stronger brand search volume.",
       "status": "testing",
-      "evidence": "0 measured shorts currently available. Awaiting performance metrics from initial posts."
+      "evidence": "Sypher's initial measured Short achieved 3 24h views versus Replays' 7 views (sample size n=1 per POV)."
     },
     {
       "id": "h2_milestone_titles",
-      "statement": "Titles highlighting specific numerical achievements (e.g., '2,000 Speed') yield higher click-through rates.",
+      "statement": "Titles highlighting specific numerical achievements yield higher click-through rates than generic action titles.",
       "status": "testing",
-      "evidence": "Baseline monitoring queued for replays_01.mp4 and sypher_02.mp4."
+      "evidence": "Replays' treadmill Short featuring '2,000 Speed' leads current 24h views (7 views vs 3 views for non-numerical title)."
     }
   ]
 }
