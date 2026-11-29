@@ -12,6 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # newest data, not the snapshot from when the job was queued
       - run: gh release view clips || gh release create clips --title "Clip storage" --notes "Rendered Shorts waiting to be posted"
         env:
           GH_TOKEN: ${{ github.token }}
@@ -26,6 +28,8 @@ jobs:
         source: [sypher, replays, maddynf]
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # newest data, not the snapshot from when the job was queued
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -51,16 +55,13 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # newest data, not the snapshot from when the job was queued
       - uses: actions/download-artifact@v4
         with:
           path: queues
       - run: python src/merge_queue.py queues
-      - run: |
-          git config user.name "clipbot"
-          git config user.email "clipbot@users.noreply.github.com"
-          git add queue.json
-          git commit -m "Add new clips to queue" || exit 0
-          git pull --rebase && git push
+      - run: python src/save_state.py "Add new clips to queue" queue.json
       - name: Fix placeholder titles if Gemini was down
         run: |
           if grep -q "went CRAZY here" queue.json; then gh workflow run retitle.yml; fi

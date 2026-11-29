@@ -23,6 +23,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # newest data, not the snapshot from when the job was queued
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -38,9 +40,4 @@ jobs:
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
       - if: always()
-        run: |
-          git config user.name "clipbot"
-          git config user.email "clipbot@users.noreply.github.com"
-          for f in strategy.json queue.json agent_memory.json; do [ -f "$f" ] && git add "$f"; done
-          git commit -m "Agent: daily check" || exit 0
-          git pull --rebase && git push
+        run: python src/save_state.py "Agent daily check" strategy.json queue.json agent_memory.json
