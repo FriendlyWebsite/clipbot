@@ -125,6 +125,7 @@ def main():
     strategy = load(STRATEGY, {})
     test_run = os.environ.get("TEST_RUN") == "true"
     now = datetime.now(timezone.utc)
+    makeup_for = None
 
     if not test_run:
         pause = strategy.get("pause_until")
@@ -147,10 +148,17 @@ def main():
             state["plan_history"] = state["plan_history"][-30:]
             STATE.write_text(json.dumps(state, indent=2))
             print(f"Plan for {day}: {slots}")
-        if slot not in plan["slots"]:
-            print(f"{slot} is not one of today's slots {plan['slots']}; skipping.")
-            return
         done_today = [p for p in state["posted"] if p.get("post_day") == day and p.get("slot") != "test"]
+        if slot not in plan["slots"]:
+            # Self-heal: if an earlier planned slot today failed, post in this slot instead.
+            missed = [s for s in plan["slots"] if slot_time(s, when.date()) + timedelta(minutes=15) < now
+                      and not any(s in (p["slot"], p.get("makeup_for")) for p in done_today)]
+            if missed and len(done_today) < CFG.get("posts_per_day", 2):
+                print(f"Planned slot {missed[0]} was missed; making it up at {slot}.")
+                makeup_for = missed[0]
+            else:
+                print(f"{slot} is not one of today's slots {plan['slots']}; skipping.")
+                return
         if any(p["slot"] == slot for p in done_today):
             print(f"{slot} already posted today.")
             return
@@ -174,10 +182,21 @@ def main():
     except Exception as e:
         print("stats refresh failed:", e)
 
-    clip = todo[0]
+    bad = set(state.get("bad_clips", []))
+    todo = [c for c in todo if c["file"] not in bad] or todo
     DL.mkdir(exist_ok=True)
-    subprocess.run(["gh", "release", "download", "clips", "-p", clip["file"], "-D", str(DL), "--clobber"],
-                   check=True)
+    clip = None
+    for cand in todo[:5]:
+        r = subprocess.run(["gh", "release", "download", "clips", "-p", cand["file"], "-D", str(DL), "--clobber"])
+        if r.returncode == 0 and (DL / cand["file"]).exists() and (DL / cand["file"]).stat().st_size > 100_000:
+            clip = cand
+            break
+        print(f"could not download {cand['file']}; skipping it", flush=True)
+        state.setdefault("bad_clips", []).append(cand["file"])
+        STATE.write_text(json.dumps(state, indent=2))
+    if clip is None:
+        telegram("⚠️ ClipBot couldn't download any clip from GitHub. I'll try again at the next slot.")
+        raise SystemExit(1)
 
     wait = (when - datetime.now(timezone.utc)).total_seconds()
     if wait > 0:
@@ -192,10 +211,15 @@ def main():
             break
         except Exception as e:
             print(f"upload attempt {attempt + 1} failed: {e!r}", flush=True)
+            if "invalid_grant" in str(e) or "invalid_client" in str(e):
+                telegram("❌ ClipBot: YouTube sign-in has expired, so I can't post.\n"
+                         "This is the one thing I can't fix myself. Open Claude and say "
+                         "\"YouTube token expired\" and I'll walk you through a 2-minute fix.")
+                raise RuntimeError("ClipBot already alerted") from e
             if attempt == 3:
                 telegram(f"❌ ClipBot couldn't upload the {slot} IST Short after 4 tries.\n"
-                         f"Error: {str(e)[:300]}\nI'll try again at the next slot.")
-                raise
+                         f"Error: {str(e)[:300]}\nI'll make it up automatically at the next time slot today.")
+                raise RuntimeError("ClipBot already alerted") from e
             time.sleep(15 * (attempt + 1))
     posted_at = datetime.now(timezone.utc)
     url = f"https://youtube.com/shorts/{vid}"
@@ -204,7 +228,7 @@ def main():
         "post_day": posted_at.astimezone(TZ).date().isoformat(),
         "publish_at": posted_at.isoformat(), "title": clip.get("title"), "hook": clip.get("hook"),
         "source": clip.get("source"), "duration": clip.get("duration"),
-        "views": None, "views_24h": None,
+        "views": None, "views_24h": None, "makeup_for": makeup_for,
     })
     STATE.write_text(json.dumps(state, indent=2))
 
@@ -225,4 +249,14 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit:
+        raise
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        if "ClipBot" not in str(e):
+            telegram(f"⚠️ ClipBot hit an error: {str(e)[:300]}\nIf a post was missed, "
+                     "I'll make it up at the next time slot today.")
+        raise

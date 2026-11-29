@@ -74,7 +74,8 @@ def health(state, queue, todo, now):
             t = datetime(d.year, d.month, d.day, h, m, tzinfo=timezone(timedelta(hours=5, minutes=30)))
             made = datetime.fromisoformat(plan.get("created", "2000-01-01T00:00:00+00:00"))
             if t > made and now - t > timedelta(hours=2) and not any(
-                    p.get("post_day") == plan["date"] and p.get("slot") == slot for p in state["posted"]):
+                    p.get("post_day") == plan["date"] and slot in (p.get("slot"), p.get("makeup_for"))
+                    for p in state["posted"]):
                 problems.append(f"missed planned slot {slot} IST on {plan['date']}")
     since = (now - timedelta(hours=26)).isoformat()
     for r in gh_json(["run", "list", "--limit", "30", "--json", "workflowName,conclusion,createdAt"]):
