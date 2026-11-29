@@ -184,7 +184,19 @@ def main():
         print(f"Waiting {int(wait)}s until {slot} IST...", flush=True)
         time.sleep(wait)
 
-    vid, privacy = upload(yt, clip)
+    # The old connection goes stale during the wait, so upload on a fresh one and retry network errors.
+    vid = privacy = None
+    for attempt in range(4):
+        try:
+            vid, privacy = upload(youtube(), clip)
+            break
+        except Exception as e:
+            print(f"upload attempt {attempt + 1} failed: {e!r}", flush=True)
+            if attempt == 3:
+                telegram(f"❌ ClipBot couldn't upload the {slot} IST Short after 4 tries.\n"
+                         f"Error: {str(e)[:300]}\nI'll try again at the next slot.")
+                raise
+            time.sleep(15 * (attempt + 1))
     posted_at = datetime.now(timezone.utc)
     url = f"https://youtube.com/shorts/{vid}"
     state["posted"].append({
