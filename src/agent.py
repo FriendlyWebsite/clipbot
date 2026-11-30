@@ -172,6 +172,9 @@ def apply_actions(actions, queue, todo, strategy, n_measured, now, has_problems=
                 strategy["skipped"].remove(f)
                 done.append(f"brought back {f}")
         elif t == "set_clip_length":
+            if CFG.get("clip_exact_sec"):
+                refused.append(f"clip length (owner fixed it at exactly {CFG['clip_exact_sec']}s)")
+                continue
             if n_measured < 3:
                 refused.append("clip length (not enough data yet)")
                 continue
@@ -291,7 +294,7 @@ Available actions (use only what the evidence supports; an empty list is fine):
 - {{"type":"retitle","file":"...","title":"..."}}  (unposted only, max 10/day, <=60 chars, no hashtags)
 - {{"type":"reorder","order":["file", ...]}}  (best clips first)
 - {{"type":"skip","file":"...","reason":"..."}} / {{"type":"unskip","file":"..."}}
-- {{"type":"set_clip_length","min":int,"max":int}}  (needs 3+ measured Shorts; max can't exceed {CFG.get("clip_max_sec")}s)
+- {{"type":"set_clip_length","min":int,"max":int}}  (not allowed now: the owner fixed clip length at {CFG.get("clip_exact_sec")}s)
 - {{"type":"set_guidance","moment_guidance":"...","title_guidance":"...","hook_guidance":"..."}}
 - {{"type":"slot_preference","pin":["HH:MM"],"avoid":["HH:MM"]}}  (needs 4+ measured; lasts 4 days)
 - {{"type":"reclip"}}  (only if the queue is low)

@@ -31,6 +31,23 @@ except ValueError:
 CLIP_MIN = int(STRAT.get("clip_min_sec", CFG["clip_min_sec"]))
 CLIP_MAX = min(int(STRAT.get("clip_max_sec", CFG["clip_max_sec"])), int(CFG["clip_max_sec"]))  # owner's cap
 CLIP_MIN = min(CLIP_MIN, CLIP_MAX - 5)
+EXACT = CFG.get("clip_exact_sec")  # owner wants every clip exactly this long
+if EXACT:
+    CLIP_MIN = CLIP_MAX = int(EXACT)
+
+
+def exact_window(s, e):
+    """Make a pick exactly EXACT seconds while keeping the payoff: pad mostly after (reaction) when short,
+    trim the start when long."""
+    if not EXACT:
+        return s, min(max(e, s + CLIP_MIN), s + CLIP_MAX)
+    length = e - s
+    if length > EXACT:
+        s = e - EXACT
+    elif length < EXACT:
+        extra = EXACT - length
+        s = max(0.0, s - extra * 0.3)
+    return s, s + EXACT
 PAD_BEFORE, PAD_AFTER = 3, 2
 
 
@@ -161,10 +178,10 @@ Our results so far:
 {json.dumps({"hits": CFG.get("proven_hits", []), "flops": CFG.get("flops", [])}, ensure_ascii=False)}
 For each pick:
 - "start": begin 1-2 seconds BEFORE the action starts. No warm-up talk; the first second must already be interesting.
-- "end": cut right after the payoff/reaction lands. Total length {CLIP_MIN}-{CLIP_MAX} seconds; shorter is better.
+- "end": right after the payoff/reaction lands. {("Every clip must be EXACTLY " + str(EXACT) + " seconds (end = start + " + str(EXACT) + "), so choose a start that puts the payoff near the end.") if EXACT else ("Total length " + str(CLIP_MIN) + "-" + str(CLIP_MAX) + " seconds; shorter is better.")}
 - "hook": 3-7 word on-screen text in CAPS that makes people stay to see the payoff, specific to THIS clip
   (e.g. "HE'S BEEN ROLLING FOR 60 SECONDS", "SYPHER DID NOT SEE THIS COMING"). Never generic like "WAIT FOR IT".
-Clips must be at most {CLIP_MAX} seconds: start right on the action and cut as soon as the payoff lands.
+{("Clips are exactly " + str(EXACT) + " seconds long.") if EXACT else ("Clips must be at most " + str(CLIP_MAX) + " seconds.")}
 - "title": like the hits: say plainly WHAT happens, with one specific detail in CAPS and one fitting emoji at the end
   (e.g. "Sypher Rolled Off the Map for a FULL MINUTE 😂"). Max 60 chars, names Sypher, Replays or Maddynf, no hashtags,
   positive tone, no vague hype words (insane, clutch, nails, legendary), must match what actually happens.
@@ -194,8 +211,8 @@ Candidates:
             if not hook.strip() or "WAIT FOR IT" in hook.upper():
                 src = next((c for c in cands if c["id"] == p.get("id")), {})
                 p["hook"] = fallback_hook(src.get("transcript"))
-            e = min(max(e, s + CLIP_MIN), s + CLIP_MAX)
-            good.append({**p, "start": max(0.0, s), "end": e})
+            s, e = exact_window(max(0.0, s), e)
+            good.append({**p, "start": s, "end": e})
         print(f"Gemini picked {len(good)} clips", flush=True)
         if not good:
             print(f"Gemini returned nothing usable: {text[:300]}", flush=True)
