@@ -63,8 +63,8 @@
     }
   ],
   "clips_per_source": 12,
-  "clip_min_sec": 20,
-  "clip_max_sec": 36,
+  "clip_min_sec": 12,
+  "clip_max_sec": 25,
   "timezone": "Asia/Kolkata",
   "fixed_slot": "07:30",
   "candidate_slots": [
