@@ -175,14 +175,13 @@ def apply_actions(actions, queue, todo, strategy, n_measured, now, has_problems=
             if n_measured < 3:
                 refused.append("clip length (not enough data yet)")
                 continue
+            cap = int(CFG.get("clip_max_sec", 60))  # the owner's maximum; the agent can never go above it
             try:
-                lo = max(15, min(50, int(a.get("min"))))
-                hi = max(25, min(60, int(a.get("max"))))
+                lo = max(10, min(cap - 5, int(a.get("min"))))
+                hi = max(lo + 5, min(cap, int(a.get("max"))))
             except (TypeError, ValueError):
                 refused.append("clip length (bad numbers)")
                 continue
-            if hi - lo < 10:
-                hi = min(60, lo + 10)
             strategy["clip_min_sec"], strategy["clip_max_sec"] = lo, hi
             done.append(f"future clips will be {lo}-{hi}s")
         elif t == "set_guidance":
@@ -292,7 +291,7 @@ Available actions (use only what the evidence supports; an empty list is fine):
 - {{"type":"retitle","file":"...","title":"..."}}  (unposted only, max 10/day, <=60 chars, no hashtags)
 - {{"type":"reorder","order":["file", ...]}}  (best clips first)
 - {{"type":"skip","file":"...","reason":"..."}} / {{"type":"unskip","file":"..."}}
-- {{"type":"set_clip_length","min":int,"max":int}}  (needs 3+ measured Shorts)
+- {{"type":"set_clip_length","min":int,"max":int}}  (needs 3+ measured Shorts; max can't exceed {CFG.get("clip_max_sec")}s)
 - {{"type":"set_guidance","moment_guidance":"...","title_guidance":"...","hook_guidance":"..."}}
 - {{"type":"slot_preference","pin":["HH:MM"],"avoid":["HH:MM"]}}  (needs 4+ measured; lasts 4 days)
 - {{"type":"reclip"}}  (only if the queue is low)

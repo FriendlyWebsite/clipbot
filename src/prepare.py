@@ -29,7 +29,8 @@ try:
 except ValueError:
     STRAT = {}
 CLIP_MIN = int(STRAT.get("clip_min_sec", CFG["clip_min_sec"]))
-CLIP_MAX = int(STRAT.get("clip_max_sec", CFG["clip_max_sec"]))
+CLIP_MAX = min(int(STRAT.get("clip_max_sec", CFG["clip_max_sec"])), int(CFG["clip_max_sec"]))  # owner's cap
+CLIP_MIN = min(CLIP_MIN, CLIP_MAX - 5)
 PAD_BEFORE, PAD_AFTER = 3, 2
 
 
@@ -163,7 +164,7 @@ For each pick:
 - "end": cut right after the payoff/reaction lands. Total length {CLIP_MIN}-{CLIP_MAX} seconds; shorter is better.
 - "hook": 3-7 word on-screen text in CAPS that makes people stay to see the payoff, specific to THIS clip
   (e.g. "HE'S BEEN ROLLING FOR 60 SECONDS", "SYPHER DID NOT SEE THIS COMING"). Never generic like "WAIT FOR IT".
-Prefer clips of 28-36 seconds (both hits were 31-36s) unless the moment is shorter.
+Clips must be at most {CLIP_MAX} seconds: start right on the action and cut as soon as the payoff lands.
 - "title": like the hits: say plainly WHAT happens, with one specific detail in CAPS and one fitting emoji at the end
   (e.g. "Sypher Rolled Off the Map for a FULL MINUTE 😂"). Max 60 chars, names Sypher, Replays or Maddynf, no hashtags,
   positive tone, no vague hype words (insane, clutch, nails, legendary), must match what actually happens.
