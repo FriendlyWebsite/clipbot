@@ -63,7 +63,7 @@
     }
   ],
   "clips_per_source": 12,
-  "clip_min_sec": 12,
+  "clip_min_sec": 25,
   "clip_max_sec": 25,
   "timezone": "Asia/Kolkata",
   "fixed_slot": "07:30",
@@ -114,5 +114,6 @@
       "views": 3,
       "why": "same moment type posted again; vague praise words (nails, clutch)"
     }
-  ]
+  ],
+  "clip_exact_sec": 25
 }
