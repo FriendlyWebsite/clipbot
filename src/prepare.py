@@ -209,18 +209,19 @@ def ass_escape(s):
     return s.replace("{", "(").replace("}", ")").replace("\n", " ")
 
 
-def build_ass(words, hook, duration, path):
-    head = """[Script Info]
+def build_ass(words, hook, duration, path, hook_y=250, cap_y=330, tag_y=120, tag_bottom=False):
+    tag_align = 2 if tag_bottom else 8
+    head = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: 1080
 PlayResY: 1920
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Cap,DejaVu Sans,92,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,1,0,0,0,100,100,0,0,1,8,3,2,50,50,330,1
-Style: Hot,DejaVu Sans,92,&H0000E5FF,&H0000E5FF,&H00000000,&H96000000,1,0,0,0,100,100,0,0,1,8,3,2,50,50,330,1
-Style: Hook,DejaVu Sans,84,&H0000E5FF,&H0000E5FF,&H00000000,&H96000000,1,0,0,0,100,100,0,0,1,8,3,8,50,50,250,1
-Style: Tag,DejaVu Sans,40,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,1,0,0,0,100,100,0,0,1,4,1,8,50,50,120,1
+Style: Cap,DejaVu Sans,92,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,1,0,0,0,100,100,0,0,1,8,3,2,50,50,{cap_y},1
+Style: Hot,DejaVu Sans,92,&H0000E5FF,&H0000E5FF,&H00000000,&H96000000,1,0,0,0,100,100,0,0,1,8,3,2,50,50,{cap_y},1
+Style: Hook,DejaVu Sans,84,&H0000E5FF,&H0000E5FF,&H00000000,&H96000000,1,0,0,0,100,100,0,0,1,8,3,8,50,50,{hook_y},1
+Style: Tag,DejaVu Sans,40,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,1,0,0,0,100,100,0,0,1,4,1,{tag_align},50,50,{tag_y},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -248,7 +249,33 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     Path(path).write_text(head + "\n".join(lines) + "\n", encoding="utf-8")
 
 
-def render(raw, skip, length, hook, out_path):
+def video_size(path):
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+                        "-of", "csv=p=0", str(path)], capture_output=True, text=True)
+    try:
+        w, h = r.stdout.strip().split(",")[:2]
+        return int(w), int(h)
+    except ValueError:
+        return 1920, 1080
+
+
+def stacked_filter(cam, iw, ih, ass):
+    """Streamer's face cam full-width on top, gameplay filling the rest of the screen below."""
+    cx, cy, cw, ch = (int(round(v)) for v in (cam["x"] * iw, cam["y"] * ih, cam["w"] * iw, cam["h"] * ih))
+    cw, ch = cw // 2 * 2, ch // 2 * 2
+    cam_h = min(760, max(480, int(1080 * ch / cw) // 2 * 2))
+    game_h = 1920 - cam_h
+    gw = min(iw, int(ih * 1080 / game_h) // 2 * 2)          # same shape as the space it fills
+    gx = max(cx + cw + 4, (iw - gw) // 2)                    # keep the face cam out of the game view
+    gx = min(gx, iw - gw)
+    vf = (f"[0:v]crop={cw}:{ch}:{cx}:{cy},scale=1080:{cam_h}:flags=lanczos,setsar=1[cam];"
+          f"[0:v]crop={gw}:{ih}:{gx}:0,scale=1080:{game_h}:flags=lanczos,setsar=1[game];"
+          f"[cam][game]vstack=inputs=2,drawbox=x=0:y={cam_h - 3}:w=1080:h=6:color=black@0.9:t=fill,"
+          f"ass={ass}[v]")
+    return vf, cam_h
+
+
+def render(raw, skip, length, hook, out_path, cam=None):
     tmp = WORK / "cut.mp4"
     run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{skip:.3f}", "-i", str(raw), "-t", f"{length:.3f}",
          "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-c:a", "aac", "-b:a", "192k", str(tmp)])
@@ -256,9 +283,15 @@ def render(raw, skip, length, hook, out_path):
     run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(tmp), "-ac", "1", "-ar", "16000", str(wav)])
     words = [w for s in transcribe(wav, word_timestamps=True) for w in (s.words or [])]
     ass = WORK / "cut.ass"
-    build_ass(words, hook, length, ass)
-    # Game zoomed into a big centre square (fills ~56% of the screen instead of ~32%), blurred copy behind.
-    vf = ("[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=25:3,eq=brightness=-0.08[bg];"
+    if cam:
+        iw, ih = video_size(tmp)
+        vf, cam_h = stacked_filter(cam, iw, ih, ass)
+        build_ass(words, hook, length, ass, hook_y=cam_h + 40, cap_y=300, tag_y=70, tag_bottom=True)
+    else:
+        build_ass(words, hook, length, ass)
+        vf = None
+    # No face cam known: game zoomed into a big centre square with a blurred copy behind.
+    vf = vf or ("[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=25:3,eq=brightness=-0.08[bg];"
           "[0:v]crop='min(iw,ih)':ih,scale=1080:-2:flags=lanczos[fg];"
           "[bg][fg]overlay=(W-w)/2:(H-h)/2-60,"
           f"ass={ass}[v]")
@@ -313,7 +346,8 @@ def main(name):
         raw = WORK / f"raw_{i}.mp4"
         try:
             skip = download_moment(src, offset + start, offset + end, raw)
-            render(raw, skip, end - start, p.get("hook") or "SYPHER, REPLAYS & MADDY", out_dir / fname)
+            render(raw, skip, end - start, p.get("hook") or "SYPHER, REPLAYS & MADDY", out_dir / fname,
+                   cam=src.get("facecam"))
         except subprocess.CalledProcessError as e:
             print("clip failed, skipping:", e)
             continue
@@ -321,7 +355,8 @@ def main(name):
             raw.unlink(missing_ok=True)
         said = re.sub(r"\[\d+\]\s*", "", next((c["transcript"] for c in cands if c["id"] == p.get("id")), ""))[:300]
         queue.append({"file": fname, "source": name, "title": p["title"].strip()[:90], "said": said,
-                      "hook": p.get("hook"), "duration": round(end - start), "format": "v2",
+                      "hook": p.get("hook"), "duration": round(end - start),
+                      "format": "v3" if src.get("facecam") else "v2",
                       "vod_start": offset + start, "vod_end": offset + end})
     (out_dir / "queue.json").write_text(json.dumps(queue, indent=2))
     print(f"made {len(queue)} clips for {name}")

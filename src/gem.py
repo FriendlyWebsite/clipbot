@@ -8,7 +8,9 @@ import requests
 API = "https://generativelanguage.googleapis.com/v1beta/models"
 SKIP = ("lite", "image", "tts", "live", "audio", "embed", "exp", "preview", "8b", "learnlm",
         "robotics", "computer", "nano", "gemma", "omni", "customtools")
-FALLBACKS = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-pro-latest", "gemini-2.5-pro"]
+RELIABLE = ["gemini-flash-latest", "gemini-2.5-flash"]          # usually answer even when newer ones are busy
+LITE = ["gemini-flash-lite-latest", "gemini-2.5-flash-lite"]   # lighter, rarely overloaded
+LAST_RESORT = ["gemini-pro-latest", "gemini-2.5-pro"]
 
 
 def models(key):
@@ -28,28 +30,30 @@ def models(key):
     good = sorted([n for n in names if n.startswith("gemini") and not any(s in n for s in SKIP)],
                   key=score, reverse=True)
     out = []
-    for n in good[:4] + FALLBACKS:
+    for n in RELIABLE + LITE + good[:3] + LAST_RESORT:
         if n not in out:
             out.append(n)
     return out
 
 
-def call_gemini(key, prompt, temperature=0.7):
-    """Return Gemini's JSON text. Tries models in order; retries busy ones briefly."""
+def call_gemini(key, prompt, temperature=0.7, budget=420):
+    """Return Gemini's JSON text. Each round gives every model one quick try (busy models are skipped
+    instead of waited on), then backs off and goes round again until the time budget runs out."""
     errors = []
-    deadline = time.time() + 300  # never wait more than 5 minutes in total
-    for name in models(key):
-        for attempt in range(3):
-            if time.time() > deadline:
-                raise RuntimeError("Gemini busy for 5 minutes: " + "; ".join(errors[-6:]))
+    deadline = time.time() + budget
+    names = models(key)
+    for rnd in range(4):
+        for name in list(names):
+            left = deadline - time.time()
+            if left < 5:
+                raise RuntimeError(f"Gemini busy for {budget // 60} minutes: " + "; ".join(errors[-6:]))
             try:
                 r = requests.post(f"{API}/{name}:generateContent?key={key}", json={
                     "contents": [{"parts": [{"text": prompt}]}],
                     "generationConfig": {"responseMimeType": "application/json", "temperature": temperature},
-                }, timeout=90)
+                }, timeout=min(70, left))
             except requests.RequestException as e:
-                errors.append(f"{name}: {e}")
-                time.sleep(5)
+                errors.append(f"{name}: {type(e).__name__}")
                 continue
             if r.status_code == 200:
                 try:
@@ -58,10 +62,11 @@ def call_gemini(key, prompt, temperature=0.7):
                     return text
                 except (KeyError, IndexError, ValueError) as e:
                     errors.append(f"{name}: unreadable answer ({e})")
-                    break
+                    continue
             errors.append(f"{name}: HTTP {r.status_code}")
-            if r.status_code in (429, 500, 503):
-                time.sleep(10 * (attempt + 1))  # busy: wait and retry the same model
-                continue
-            break  # 400/403/404: this model won't work, try the next one
+            if r.status_code in (400, 403, 404):
+                names.remove(name)  # this model will never work for this key
+        if not names:
+            break
+        time.sleep(min(15 * (rnd + 1), max(0, deadline - time.time() - 5)))
     raise RuntimeError("All Gemini models failed: " + "; ".join(errors[-8:]))
