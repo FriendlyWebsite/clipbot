@@ -133,7 +133,7 @@ def is_title_of(title, clip):
 
 
 def upload(yt, clip):
-    desc = (f"{clip['title']}\n\n{CFG['creators_line']} playing Fortnite together.\n\n"
+    desc = (f"{CFG['creators_line']} in Fortnite Creative 😂 Full stream: {CFG.get('stream_link', 'twitch.tv/sypherpk')}\n\n"
             + " ".join(CFG["required_hashtags"] + CFG["extra_hashtags"]))
     body = {
         "snippet": {"title": upload_title(clip), "description": desc, "tags": CFG["tags"], "categoryId": "20",
@@ -219,14 +219,37 @@ def same_moment(a, b):
     return len(A & B) / min(len(A), len(B)) >= 0.12
 
 
-def pick_clip(todo, queue, state):
-    """Next clip in queue order, but skip ones showing a moment we already posted from another POV."""
+COMMON = {"sypher", "sypherpk", "sypherpk's", "replays", "maddynf", "maddy", "the", "a", "an", "in", "on", "of", "for",
+          "to", "his", "her", "this", "that", "with", "and", "is", "it", "fortnite", "fortnitecreative", "uefn", "gets",
+          "insane", "crazy", "epic", "just", "so", "was", "has", "have", "off", "up", "out", "at", "by", "s"}
+
+
+def title_words(t):
+    words = {w for w in re.findall(r"[a-z0-9]+", (t or "").lower().replace("-", " ")) if w not in COMMON}
+    return {re.sub(r"(ing|ed|es|s)$", "", w) if len(w) > 4 else w for w in words}  # rolls/rolled -> roll
+
+
+def same_topic(a, b):
+    """Titles about the same kind of moment (e.g. three different 'hole in one' Shorts)."""
+    A, B = title_words(a), title_words(b)
+    shared = A & B
+    return len(shared) >= 2 and len(shared) / max(1, min(len(A), len(B))) >= 0.6
+
+
+def pick_clip(todo, queue, state, channel_titles=()):
+    """Next clip in queue order, but skip ones showing a moment we already posted (from another POV, or a
+    moment of the same kind already on the channel, including Shorts the owner uploaded by hand)."""
     by_file = {c["file"]: c for c in queue}
     recent = [(p.get("said") or by_file.get(p["file"], {}).get("said")) for p in state["posted"][-30:]]
     recent = [r for r in recent if r]
+    titles = list(channel_titles) + [p.get("title") for p in state["posted"] if p.get("title")]
     for c in todo:
-        if not any(same_moment(c.get("said"), r) for r in recent):
-            return c, [x for x in todo if x is not c]
+        if any(same_moment(c.get("said"), r) for r in recent):
+            continue
+        if any(same_topic(c.get("title"), t) for t in titles):
+            print(f"skipping {c['file']}: the channel already has a Short about this kind of moment", flush=True)
+            continue
+        return c, [x for x in todo if x is not c]
     return todo[0], todo[1:]
 
 
@@ -309,12 +332,17 @@ def main():
     except Exception as e:
         print("stats refresh failed:", e)
 
+    try:
+        channel_titles = [u["title"] for u in recent_uploads(yt, 50)]
+    except Exception as e:
+        print("could not read channel titles:", repr(e)[:200], flush=True)
+        channel_titles = []
     bad = set(state.get("bad_clips", []))
     todo = [c for c in todo if c["file"] not in bad] or todo
     DL.mkdir(exist_ok=True)
     clip = None
     while todo and clip is None:
-        cand, todo = pick_clip(todo, queue, state)
+        cand, todo = pick_clip(todo, queue, state, channel_titles)
         r = subprocess.run(["gh", "release", "download", "clips", "-p", cand["file"], "-D", str(DL), "--clobber"])
         if r.returncode == 0 and (DL / cand["file"]).exists() and (DL / cand["file"]).stat().st_size > 100_000:
             clip = cand

@@ -152,15 +152,21 @@ def gemini_pick(cands, n):
 Maddynf play together. Below are {len(cands)} candidate windows (seconds from the start) with a hype score,
 the loudest second, and a timestamped transcript ([seconds] text).
 
-Pick the {n} moments with the best chance of going viral as Shorts: a clear, instantly understandable payoff
-(clutch play, funny fail, chaotic reaction, big surprise) that makes sense to a stranger with no context.
+Pick the {n} moments with the best chance of going viral as Shorts. The winning formula on THIS channel is ONE
+absurd or surprising event that a stranger understands in one second (someone rolls off the map for a full minute,
+a genuine shocked reaction, a ridiculous fail, chaos between the three). Avoid routine achievements (an ordinary
+hole in one, a normal win, a regular steal): many clippers post those and they got 0 views here.
+Our results so far:
+{json.dumps({"hits": CFG.get("proven_hits", []), "flops": CFG.get("flops", [])}, ensure_ascii=False)}
 For each pick:
 - "start": begin 1-2 seconds BEFORE the action starts. No warm-up talk; the first second must already be interesting.
 - "end": cut right after the payoff/reaction lands. Total length {CLIP_MIN}-{CLIP_MAX} seconds; shorter is better.
 - "hook": 3-7 word on-screen text in CAPS that makes people stay to see the payoff, specific to THIS clip
-  (e.g. "REPLAYS STEALS THE GOLDEN EGG", "SYPHER DID NOT SEE THIS COMING"). Never generic like "WAIT FOR IT".
-- "title": catchy English title, max 60 chars, names Sypher, Replays or Maddynf, no hashtags, positive tone,
-  must match what actually happens in the clip.
+  (e.g. "HE'S BEEN ROLLING FOR 60 SECONDS", "SYPHER DID NOT SEE THIS COMING"). Never generic like "WAIT FOR IT".
+Prefer clips of 28-36 seconds (both hits were 31-36s) unless the moment is shorter.
+- "title": like the hits: say plainly WHAT happens, with one specific detail in CAPS and one fitting emoji at the end
+  (e.g. "Sypher Rolled Off the Map for a FULL MINUTE 😂"). Max 60 chars, names Sypher, Replays or Maddynf, no hashtags,
+  positive tone, no vague hype words (insane, clutch, nails, legendary), must match what actually happens.
 - "why": one short phrase on why this will hold viewers.
 Skip moments that only make sense with earlier context. Never mock or hate on the streamers.
 {("What has worked on this channel: " + STRAT["moment_guidance"]) if STRAT.get("moment_guidance") else ""}
