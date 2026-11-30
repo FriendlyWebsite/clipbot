@@ -63,8 +63,8 @@
     }
   ],
   "clips_per_source": 12,
-  "clip_min_sec": 15,
-  "clip_max_sec": 35,
+  "clip_min_sec": 20,
+  "clip_max_sec": 36,
   "timezone": "Asia/Kolkata",
   "fixed_slot": "07:30",
   "candidate_slots": [
@@ -87,5 +87,32 @@
   "gemini_model": "gemini-2.5-flash",
   "whisper_model": "base.en",
   "ramp_until": "2026-12-14",
-  "ramp_posts_per_day": 1
+  "ramp_posts_per_day": 1,
+  "stream_link": "twitch.tv/sypherpk",
+  "proven_hits": [
+    {
+      "title": "Sypher Rolled Off the Map for a FULL MINUTE 😂",
+      "views": 1212,
+      "stayed": "45%",
+      "why": "one absurd, instantly understandable event; the title states exactly what happens with a specific detail in caps"
+    },
+    {
+      "title": "AsianJeff Was NOT Ready for This GTA 6 Scene 💀",
+      "views": 363,
+      "stayed": "46%",
+      "why": "a genuine surprised reaction; the title creates curiosity about what he saw"
+    }
+  ],
+  "flops": [
+    {
+      "title": "SypherPK's First HOLE IN ONE ⛳😱",
+      "views": 0,
+      "why": "a routine achievement many clippers post; nothing surprising"
+    },
+    {
+      "title": "Replays Nails the Clutch Hole-in-One!",
+      "views": 3,
+      "why": "same moment type posted again; vague praise words (nails, clutch)"
+    }
+  ]
 }
