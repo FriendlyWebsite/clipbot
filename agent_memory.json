@@ -40,6 +40,17 @@
       "problems": [
         "workflow failed: Post Shorts live at 2026-11-29T01:35Z"
       ]
+    },
+    {
+      "date": "2026-11-30",
+      "health": null,
+      "insights": null,
+      "done": [],
+      "refused": [],
+      "problems": [
+        "workflow failed: Fix titles at 2026-11-29T19:58Z",
+        "16 queued clips still have placeholder titles"
+      ]
     }
   ],
   "hypotheses": [
