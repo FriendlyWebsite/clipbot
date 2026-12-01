@@ -51,6 +51,14 @@
         "workflow failed: Fix titles at 2026-11-29T19:58Z",
         "16 queued clips still have placeholder titles"
       ]
+    },
+    {
+      "date": "2026-12-01",
+      "health": "Posting pipeline is operational with zero active system errors and 20 queued clips ready.",
+      "insights": "With 6 measured shorts now available, early data shows average views remaining low around 2 views per video across the board. Replays currently holds a slight edge in average 24h views by POV (5 views, n=2), while shorter format v2 clips and untested slots are beginning data collection. We continue to monitor performance closely as sample sizes expand past the initial ramp-up phase.",
+      "done": [],
+      "refused": [],
+      "problems": []
     }
   ],
   "hypotheses": [
@@ -58,13 +66,13 @@
       "id": "h1_sypher_pov",
       "statement": "SypherPK clips will generate higher average view counts than other streamer POVs due to stronger brand search volume.",
       "status": "testing",
-      "evidence": "Sypher's initial measured Short achieved 3 24h views versus Replays' 7 views (sample size n=1 per POV)."
+      "evidence": "Sypher's measured Shorts average 3 24h views, while Replays averages 5 views and Maddynf averages 1 view (n=6 total measured shorts)."
     },
     {
       "id": "h2_milestone_titles",
       "statement": "Titles highlighting specific numerical achievements yield higher click-through rates than generic action titles.",
       "status": "testing",
-      "evidence": "Replays' treadmill Short featuring '2,000 Speed' leads current 24h views (7 views vs 3 views for non-numerical title)."
+      "evidence": "Replays' treadmill Short featuring '2,000 Speed' remains among top performers with 7 24h views compared to lower-view generic titles."
     }
   ]
 }
