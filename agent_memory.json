@@ -69,6 +69,14 @@
       ],
       "refused": [],
       "problems": []
+    },
+    {
+      "date": "2026-12-04",
+      "health": "Posting pipeline is operational with zero active system errors and 20 queued clips ready.",
+      "insights": "With 8 measured shorts analyzed, short-form clips (v3 at 25 seconds) are clearly outperforming the older 58-second v1 format, led by Replays' portal clip at the 08:30 slot achieving 18 views in 24h. Replays clips currently lead in average 24h views by POV (7 views, n=3), while untested slots like 22:30, 20:30, and 23:30 are actively collecting performance data. We will continue optimizing titles for clarity and engagement across all streamers.",
+      "done": [],
+      "refused": [],
+      "problems": []
     }
   ],
   "hypotheses": [
