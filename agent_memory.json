@@ -77,6 +77,14 @@
       "done": [],
       "refused": [],
       "problems": []
+    },
+    {
+      "date": "2026-12-05",
+      "health": "Posting pipeline is operational with zero active system errors and 20 queued clips ready.",
+      "insights": "With 10 measured shorts now analyzed, short-form v3 clips continue to outperform longer formats, with Replays' portal clip at 08:30 reaching 18 views in 24h. Replays maintains the strongest average performance by POV (6 views), while the 08:30 slot shows the highest average 24h views (7 views). We are prioritizing high-impact action moments and precise title phrasing to maximize engagement.",
+      "done": [],
+      "refused": [],
+      "problems": []
     }
   ],
   "hypotheses": [
@@ -84,11 +92,11 @@
       "id": "h1_sypher_pov",
       "statement": "SypherPK clips will generate higher average view counts than other streamer POVs due to stronger brand search volume.",
       "status": "testing",
-      "evidence": "Sypher's measured Shorts average 1 24h view, Replays averages 7 24h views, and Maddynf averages 1 24h view across 8 total measured shorts."
+      "evidence": "Replays currently leads with an average of 6 24h views (n=4), while Sypher averages 1 (n=3) and Maddynf averages 1 (n=3) across 10 measured shorts."
     },
     {
       "id": "h2_milestone_titles",
-      "statement": "Titles highlighting specific numerical achievements yield higher click-through rates than generic action titles.",
+      "statement": "Titles highlighting specific numerical achievements or clear specific actions yield higher click-through rates than generic titles.",
       "status": "testing",
       "evidence": "The top-performing recent Short ('Sypher Found a Secret Portal Shortcut' with 18 24h views) utilizes specific descriptive phrasing, aligning with our guidance for explicit detail."
     }
