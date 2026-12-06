@@ -85,6 +85,18 @@
       "done": [],
       "refused": [],
       "problems": []
+    },
+    {
+      "date": "2026-12-06",
+      "health": "Posting pipeline is operational with zero active system errors, though one video (NZ4Yrs54JAQ) was reported missing from YouTube.",
+      "insights": "With 10 measured shorts evaluated, short-form v3 clips continue to demonstrate better engagement than legacy v1 formats, led by Replays' portal clip at the 08:30 slot with 18 views in 24h. Replays maintains the strongest average performance by POV (6 views, n=4), and the 08:30 slot remains our top-performing posting time (7 views average). We are maintaining focus on high-impact action moments and precise title phrasing to build momentum.",
+      "done": [
+        "posting times: pinned ['08:30', '21:30'], avoiding ['09:30', '22:30'] (for 4 days)"
+      ],
+      "refused": [],
+      "problems": [
+        "video https://youtube.com/shorts/NZ4Yrs54JAQ is gone from YouTube"
+      ]
     }
   ],
   "hypotheses": [
