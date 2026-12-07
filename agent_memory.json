@@ -97,6 +97,25 @@
       "problems": [
         "video https://youtube.com/shorts/NZ4Yrs54JAQ is gone from YouTube"
       ]
+    },
+    {
+      "date": "2026-12-07",
+      "health": "Posting pipeline operational, though one video (NZ4Yrs54JAQ) was reported missing from YouTube.",
+      "insights": "With 11 measured shorts analyzed, Replays POV clips continue to lead overall engagement with an average of 6 24h views, while the 08:30 slot remains our top-performing posting time averaging 7 views. Short-form v3 clips maintain stronger performance compared to legacy 58s v1 formats. We are updating generic titles across queued Maddynf clips to improve hook specificity and viewer interest.",
+      "done": [
+        "retitled maddynf_12.mp4 \u2192 \u201cMaddynf Restored World Balance \u2696\ufe0f\u201d",
+        "retitled maddynf_13.mp4 \u2192 \u201cMaddynf and Replays Had TOO MUCH FUN \ud83d\ude02\u201d",
+        "retitled maddynf_14.mp4 \u2192 \u201cMaddynf Went After the HUGE Egg \ud83e\udd5a\u201d",
+        "retitled maddynf_16.mp4 \u2192 \u201cMaddynf Fell Right Off the Map \ud83d\ude2d\u201d",
+        "retitled maddynf_17.mp4 \u2192 \u201cMaddynf Forgot to Grab the Egg \ud83e\udd26\u200d\u2642\ufe0f\u201d",
+        "retitled maddynf_18.mp4 \u2192 \u201cMaddynf Found a Giant Rat Sidekick \ud83d\udc00\u201d",
+        "retitled maddynf_19.mp4 \u2192 \u201cMaddynf Forgot How the Controls Work \ud83d\ude2d\u201d",
+        "retitled maddynf_20.mp4 \u2192 \u201cMaddynf Caught Replays Selling the Game \ud83d\udc80\u201d"
+      ],
+      "refused": [],
+      "problems": [
+        "video https://youtube.com/shorts/NZ4Yrs54JAQ is gone from YouTube"
+      ]
     }
   ],
   "hypotheses": [
@@ -104,13 +123,13 @@
       "id": "h1_sypher_pov",
       "statement": "SypherPK clips will generate higher average view counts than other streamer POVs due to stronger brand search volume.",
       "status": "testing",
-      "evidence": "Replays currently leads with an average of 6 24h views (n=4), while Sypher averages 1 (n=3) and Maddynf averages 1 (n=3) across 10 measured shorts."
+      "evidence": "Replays currently leads with an average of 6 24h views (n=4), while Sypher averages 1 (n=4) and Maddynf averages 1 (n=3) across 11 measured shorts."
     },
     {
       "id": "h2_milestone_titles",
       "statement": "Titles highlighting specific numerical achievements or clear specific actions yield higher click-through rates than generic titles.",
       "status": "testing",
-      "evidence": "The top-performing recent Short ('Sypher Found a Secret Portal Shortcut' with 18 24h views) utilizes specific descriptive phrasing, aligning with our guidance for explicit detail."
+      "evidence": "The top-performing Short ('Sypher Found a Secret Portal Shortcut' with 18 24h views) utilizes specific descriptive phrasing, whereas generic hype titles underperform."
     }
   ]
 }
