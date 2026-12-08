@@ -116,6 +116,23 @@
       "problems": [
         "video https://youtube.com/shorts/NZ4Yrs54JAQ is gone from YouTube"
       ]
+    },
+    {
+      "date": "2026-12-08",
+      "health": "Posting pipeline operational, though two videos (NZ4Yrs54JAQ, IiR3EKi-5hY) are reported missing from YouTube.",
+      "insights": "With 11 measured shorts analyzed, Replays POV clips continue to lead overall engagement with an average of 6 24h views, while the 08:30 slot remains our top-performing posting time averaging 7 views. Short-form v3 clips maintain stronger performance compared to legacy 58s v1 formats. We are systematically refining titles across our queued clips to ensure high hook specificity and adherence to formatting rules.",
+      "done": [
+        "retitled replays_05.mp4 \u2192 \u201cReplays Hit the Pin by ACCIDENT \ud83d\ude02\u201d",
+        "retitled replays_09.mp4 \u2192 \u201cReplays Got Attacked by a Chicken \ud83d\ude31\u201d",
+        "retitled sypher_17.mp4 \u2192 \u201cSypher Got Chased by the Scorpion \ud83d\ude2d\u201d",
+        "retitled replays_10.mp4 \u2192 \u201cReplays Trapped Everyone in the Corner \ud83d\ude02\u201d",
+        "retitled replays_11.mp4 \u2192 \u201cReplays Got Hit Out Twice \ud83d\ude21\u201d"
+      ],
+      "refused": [],
+      "problems": [
+        "video https://youtube.com/shorts/NZ4Yrs54JAQ is gone from YouTube",
+        "video https://youtube.com/shorts/IiR3EKi-5hY is gone from YouTube"
+      ]
     }
   ],
   "hypotheses": [
