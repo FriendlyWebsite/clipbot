@@ -133,6 +133,29 @@
         "video https://youtube.com/shorts/NZ4Yrs54JAQ is gone from YouTube",
         "video https://youtube.com/shorts/IiR3EKi-5hY is gone from YouTube"
       ]
+    },
+    {
+      "date": "2026-12-09",
+      "health": "Posting pipeline operational, though two videos (NZ4Yrs54JAQ, IiR3EKi-5hY) are reported missing from YouTube.",
+      "insights": "With 12 measured shorts analyzed, Replays POV clips continue to lead overall engagement with an average of 6 24h views, while Sypher and Maddynf clips average 1 view each. The 08:30 IST slot remains our strongest posting window (avg 3 views across 3 clips). We are applying strict title formatting with key terms capitalized to maximize viewer click-through interest.",
+      "done": [
+        "retitled replays_09.mp4 \u2192 \u201cReplays Got Attacked by a CHICKEN \ud83d\ude31\u201d",
+        "retitled sypher_17.mp4 \u2192 \u201cSypher Got Chased by a SCORPION \ud83d\ude2d\u201d",
+        "retitled replays_10.mp4 \u2192 \u201cReplays Trapped Everyone in the CORNER \ud83d\ude02\u201d",
+        "retitled replays_11.mp4 \u2192 \u201cReplays Got Knocked Out TWICE \ud83d\ude21\u201d",
+        "retitled sypher_19.mp4 \u2192 \u201cSypher Got Knocked OUT OF BOUNDS \ud83d\ude2d\u201d",
+        "retitled replays_12.mp4 \u2192 \u201cSypher THREW the Match on Purpose \ud83d\ude02\u201d",
+        "retitled replays_13.mp4 \u2192 \u201cSypher and Replays Carried the EGG Across \ud83e\udd1d\u201d",
+        "retitled sypher_21.mp4 \u2192 \u201cSypher Hit the Pin on the FINAL HOLE \ud83d\udc80\u201d",
+        "retitled replays_14.mp4 \u2192 \u201cSypher Hit an INVISIBLE WALL Again \ud83d\udc80\u201d",
+        "retitled sypher_22.mp4 \u2192 \u201cSypher Admitted He's the WORST Golfer \ud83d\ude02\u201d",
+        "re-ranked the queue (next up: replays_09.mp4)"
+      ],
+      "refused": [],
+      "problems": [
+        "video https://youtube.com/shorts/NZ4Yrs54JAQ is gone from YouTube",
+        "video https://youtube.com/shorts/IiR3EKi-5hY is gone from YouTube"
+      ]
     }
   ],
   "hypotheses": [
@@ -140,13 +163,13 @@
       "id": "h1_sypher_pov",
       "statement": "SypherPK clips will generate higher average view counts than other streamer POVs due to stronger brand search volume.",
       "status": "testing",
-      "evidence": "Replays currently leads with an average of 6 24h views (n=4), while Sypher averages 1 (n=4) and Maddynf averages 1 (n=3) across 11 measured shorts."
+      "evidence": "Replays currently leads with an average of 6 24h views (n=4), while Sypher averages 1 (n=5) and Maddynf averages 1 (n=3) across 12 measured shorts."
     },
     {
       "id": "h2_milestone_titles",
       "statement": "Titles highlighting specific numerical achievements or clear specific actions yield higher click-through rates than generic titles.",
       "status": "testing",
-      "evidence": "The top-performing Short ('Sypher Found a Secret Portal Shortcut' with 18 24h views) utilizes specific descriptive phrasing, whereas generic hype titles underperform."
+      "evidence": "The top-performing Short ('Sypher Found a Secret Portal Shortcut' with 18 24h views) utilizes specific descriptive phrasing, whereas generic titles underperform."
     }
   ]
 }
