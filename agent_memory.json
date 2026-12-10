@@ -156,6 +156,17 @@
         "video https://youtube.com/shorts/NZ4Yrs54JAQ is gone from YouTube",
         "video https://youtube.com/shorts/IiR3EKi-5hY is gone from YouTube"
       ]
+    },
+    {
+      "date": "2026-12-10",
+      "health": "Posting pipeline operational, though two videos (NZ4Yrs54JAQ, IiR3EKi-5hY) are reported missing from YouTube.",
+      "insights": "With 13 measured shorts analyzed, Replays POV clips continue to lead overall engagement with an average of 5 24h views, while Sypher and Maddynf average 1 view each. Short-form v3 clips maintain stronger performance than legacy 58s v1 formats. We are maintaining strict title formatting and prioritizing high-performing slots.",
+      "done": [],
+      "refused": [],
+      "problems": [
+        "video https://youtube.com/shorts/NZ4Yrs54JAQ is gone from YouTube",
+        "video https://youtube.com/shorts/IiR3EKi-5hY is gone from YouTube"
+      ]
     }
   ],
   "hypotheses": [
@@ -163,7 +174,7 @@
       "id": "h1_sypher_pov",
       "statement": "SypherPK clips will generate higher average view counts than other streamer POVs due to stronger brand search volume.",
       "status": "testing",
-      "evidence": "Replays currently leads with an average of 6 24h views (n=4), while Sypher averages 1 (n=5) and Maddynf averages 1 (n=3) across 12 measured shorts."
+      "evidence": "Replays currently leads with an average of 5 24h views (n=5), while Sypher averages 1 (n=5) and Maddynf averages 1 (n=3) across 13 measured shorts."
     },
     {
       "id": "h2_milestone_titles",
