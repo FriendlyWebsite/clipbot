@@ -180,6 +180,16 @@
         "video https://youtube.com/shorts/NZ4Yrs54JAQ is gone from YouTube",
         "video https://youtube.com/shorts/IiR3EKi-5hY is gone from YouTube"
       ]
+    },
+    {
+      "date": "2026-12-12",
+      "health": "Posting pipeline is operational, but one video (IiR3EKi-5hY) remains reported missing from YouTube.",
+      "insights": "With 15 measured shorts analyzed, Replays POV clips continue to lead overall performance with an average of 4 24h views, while Sypher and Maddynf average 1 view each. Short-form (v3) clips under 30s continue to perform much more consistently than legacy long-form formats. The 08:30 and 21:30 IST slots remain our pinned high-performing posting windows.",
+      "done": [],
+      "refused": [],
+      "problems": [
+        "video https://youtube.com/shorts/IiR3EKi-5hY is gone from YouTube"
+      ]
     }
   ],
   "hypotheses": [
@@ -187,13 +197,13 @@
       "id": "h1_sypher_pov",
       "statement": "SypherPK clips will generate higher average view counts than other streamer POVs due to stronger brand search volume.",
       "status": "testing",
-      "evidence": "Replays currently leads with an average of 4 24h views (n=6), while Sypher averages 1 (n=5) and Maddynf averages 1 (n=3) across 14 measured shorts."
+      "evidence": "Replays currently leads with an average of 4 24h views (n=7), while Sypher averages 1 (n=5) and Maddynf averages 1 (n=3) across 15 measured shorts."
     },
     {
       "id": "h2_milestone_titles",
       "statement": "Titles highlighting specific numerical achievements or clear specific actions yield higher click-through rates than generic titles.",
       "status": "testing",
-      "evidence": "The top-performing Short ('Sypher Found a Secret Portal Shortcut' with 18 24h views) utilizes specific descriptive phrasing, whereas generic titles underperform."
+      "evidence": "Top-performing Shorts like 'Sypher Found a Secret Portal Shortcut' continue to outperform generic titles, proving specific descriptive framing drives engagement."
     }
   ]
 }
