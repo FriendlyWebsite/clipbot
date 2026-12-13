@@ -190,6 +190,14 @@
       "problems": [
         "video https://youtube.com/shorts/IiR3EKi-5hY is gone from YouTube"
       ]
+    },
+    {
+      "date": "2026-12-13",
+      "health": "Posting pipeline operational, with 16 measured shorts analyzed and no health problems reported.",
+      "insights": "With 16 measured shorts analyzed, Replays POV clips continue to lead overall performance averaging 4 24h views, while Sypher and Maddynf average 1 view each. Short-form clips under 30s continue to perform much more consistently than legacy long-form formats. The 08:30 and 21:30 IST slots remain our pinned high-performing posting windows.",
+      "done": [],
+      "refused": [],
+      "problems": []
     }
   ],
   "hypotheses": [
@@ -197,7 +205,7 @@
       "id": "h1_sypher_pov",
       "statement": "SypherPK clips will generate higher average view counts than other streamer POVs due to stronger brand search volume.",
       "status": "testing",
-      "evidence": "Replays currently leads with an average of 4 24h views (n=7), while Sypher averages 1 (n=5) and Maddynf averages 1 (n=3) across 15 measured shorts."
+      "evidence": "Replays currently leads with an average of 4 24h views (n=8), while Sypher averages 1 (n=5) and Maddynf averages 1 (n=3) across 16 measured shorts."
     },
     {
       "id": "h2_milestone_titles",
