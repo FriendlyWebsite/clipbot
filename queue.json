@@ -222,17 +222,6 @@
     "vod_end": 7617
   },
   {
-    "file": "sypher_19.mp4",
-    "source": "sypher",
-    "title": "Sypher Got Knocked OUT OF BOUNDS \ud83d\ude2d",
-    "said": "I'm so dumb for doing that I'm so dumb No, no, no, no, no, no, no, no, no Dude, I overshot it It's so easy. It's so easy to overshoot. It's so easy I was overshotting I guess i'm No I feel like it's gonna be 50 the ball. Oh, you just pushed me out of bounds No way Because that was overshooty There's",
-    "hook": "YOU PUSHED ME OUT OF BOUNDS",
-    "duration": 25,
-    "format": "v3",
-    "vod_start": 4280,
-    "vod_end": 4305
-  },
-  {
     "file": "replays_12.mp4",
     "source": "replays",
     "title": "Sypher THREW the Match on Purpose \ud83d\ude02",
@@ -255,17 +244,6 @@
     "vod_end": 10162
   },
   {
-    "file": "sypher_21.mp4",
-    "source": "sypher",
-    "title": "Sypher Hit the Pin on the FINAL HOLE \ud83d\udc80",
-    "said": "Oh, I've ever shot it No! Two more holes, Maddie Two more I'm gonna serve Miss Nikki again Don't get nervous, Maddie Don't get nervous No, I'm selling I just can't keep a lead What do we have? Oh, are we We go I'm thinking right here 21% I'm gonna do two holes Two heads and I'm in Let's go 30% right",
-    "hook": "I HIT THE PIN",
-    "duration": 25,
-    "format": "v3",
-    "vod_start": 6635,
-    "vod_end": 6660
-  },
-  {
     "file": "replays_14.mp4",
     "source": "replays",
     "title": "Sypher Hit an INVISIBLE WALL Again \ud83d\udc80",
@@ -275,6 +253,28 @@
     "format": "v3",
     "vod_start": 7587,
     "vod_end": 7612
+  },
+  {
+    "file": "sypher_19.mp4",
+    "source": "sypher",
+    "title": "Sypher Got Knocked OUT OF BOUNDS \ud83d\ude2d",
+    "said": "I'm so dumb for doing that I'm so dumb No, no, no, no, no, no, no, no, no Dude, I overshot it It's so easy. It's so easy to overshoot. It's so easy I was overshotting I guess i'm No I feel like it's gonna be 50 the ball. Oh, you just pushed me out of bounds No way Because that was overshooty There's",
+    "hook": "YOU PUSHED ME OUT OF BOUNDS",
+    "duration": 25,
+    "format": "v3",
+    "vod_start": 4280,
+    "vod_end": 4305
+  },
+  {
+    "file": "sypher_21.mp4",
+    "source": "sypher",
+    "title": "Sypher Hit the Pin on the FINAL HOLE \ud83d\udc80",
+    "said": "Oh, I've ever shot it No! Two more holes, Maddie Two more I'm gonna serve Miss Nikki again Don't get nervous, Maddie Don't get nervous No, I'm selling I just can't keep a lead What do we have? Oh, are we We go I'm thinking right here 21% I'm gonna do two holes Two heads and I'm in Let's go 30% right",
+    "hook": "I HIT THE PIN",
+    "duration": 25,
+    "format": "v3",
+    "vod_start": 6635,
+    "vod_end": 6660
   },
   {
     "file": "sypher_22.mp4",
@@ -288,37 +288,15 @@
     "vod_end": 6185
   },
   {
-    "file": "maddynf_12.mp4",
+    "file": "maddynf_20.mp4",
     "source": "maddynf",
-    "title": "Maddynf Restored World Balance \u2696\ufe0f",
-    "said": "You wait that you are like restoring balance in the world. I Guess let's go say knock back players all that's sick Like on I can't make it from here. There's no way. Oh Whoa, whoa, whoa, whoa, whoa, what did I just do like one? He's too low way too low. Oh my gosh",
-    "hook": "WHAT DID I JUST DO?",
+    "title": "Maddynf Caught Replays Selling the Game \ud83d\udc80",
+    "said": "Yeah, yeah, it's seven percent No way you guys are selling This is insane! What are you guys doing? No, no, no, no What are you doing? This is harder than it looks No, no, no, replay Why do you call me each other so Oh my god, bro Why do you want me to go for it? Just grab her out of this way Just g",
+    "hook": "YOU KNOW WHAT?",
     "duration": 25,
     "format": "v3",
-    "vod_start": 3713.75,
-    "vod_end": 3738.75
-  },
-  {
-    "file": "maddynf_13.mp4",
-    "source": "maddynf",
-    "title": "Maddynf and Replays Had TOO MUCH FUN \ud83d\ude02",
-    "said": "just happen I'm gonna oh gosh this is fun though I like this one you agree it's both of us read a play game you can hop on and play oh no no no no no no I'm sorry mad him so I was",
-    "hook": "YOU AGREE?",
-    "duration": 25,
-    "format": "v3",
-    "vod_start": 3106.75,
-    "vod_end": 3131.75
-  },
-  {
-    "file": "maddynf_14.mp4",
-    "source": "maddynf",
-    "title": "Maddynf Went After the HUGE Egg \ud83e\udd5a",
-    "said": "I'll be the guy again. I'll be wait. I want I want this big one. Yeah, man. I'm gonna grab the small one I'm gonna try to get it across No, wait, you got to take it further. Yeah, it's ready. Wait. I accidentally switched to a lower upgrade I'm a bot. Sorry. Go ahead. Yeah, which one do you add with",
-    "hook": "WHAT'S THE RECOMMENDED SPEED?",
-    "duration": 25,
-    "format": "v3",
-    "vod_start": 7634.75,
-    "vod_end": 7659.75
+    "vod_start": 3807.75,
+    "vod_end": 3832.75
   },
   {
     "file": "maddynf_16.mp4",
@@ -343,6 +321,17 @@
     "vod_end": 7003.75
   },
   {
+    "file": "maddynf_14.mp4",
+    "source": "maddynf",
+    "title": "Maddynf Went After the HUGE Egg \ud83e\udd5a",
+    "said": "I'll be the guy again. I'll be wait. I want I want this big one. Yeah, man. I'm gonna grab the small one I'm gonna try to get it across No, wait, you got to take it further. Yeah, it's ready. Wait. I accidentally switched to a lower upgrade I'm a bot. Sorry. Go ahead. Yeah, which one do you add with",
+    "hook": "WHAT'S THE RECOMMENDED SPEED?",
+    "duration": 25,
+    "format": "v3",
+    "vod_start": 7634.75,
+    "vod_end": 7659.75
+  },
+  {
     "file": "maddynf_18.mp4",
     "source": "maddynf",
     "title": "Maddynf Found a Giant Rat Sidekick \ud83d\udc00",
@@ -352,6 +341,28 @@
     "format": "v3",
     "vod_start": 1769.75,
     "vod_end": 1794.75
+  },
+  {
+    "file": "maddynf_13.mp4",
+    "source": "maddynf",
+    "title": "Maddynf and Replays Had TOO MUCH FUN \ud83d\ude02",
+    "said": "just happen I'm gonna oh gosh this is fun though I like this one you agree it's both of us read a play game you can hop on and play oh no no no no no no I'm sorry mad him so I was",
+    "hook": "YOU AGREE?",
+    "duration": 25,
+    "format": "v3",
+    "vod_start": 3106.75,
+    "vod_end": 3131.75
+  },
+  {
+    "file": "maddynf_12.mp4",
+    "source": "maddynf",
+    "title": "Maddynf Restored World Balance \u2696\ufe0f",
+    "said": "You wait that you are like restoring balance in the world. I Guess let's go say knock back players all that's sick Like on I can't make it from here. There's no way. Oh Whoa, whoa, whoa, whoa, whoa, what did I just do like one? He's too low way too low. Oh my gosh",
+    "hook": "WHAT DID I JUST DO?",
+    "duration": 25,
+    "format": "v3",
+    "vod_start": 3713.75,
+    "vod_end": 3738.75
   },
   {
     "file": "maddynf_19.mp4",
@@ -365,20 +376,9 @@
     "vod_end": 7426.75
   },
   {
-    "file": "maddynf_20.mp4",
-    "source": "maddynf",
-    "title": "Maddynf Caught Replays Selling the Game \ud83d\udc80",
-    "said": "Yeah, yeah, it's seven percent No way you guys are selling This is insane! What are you guys doing? No, no, no, no What are you doing? This is harder than it looks No, no, no, replay Why do you call me each other so Oh my god, bro Why do you want me to go for it? Just grab her out of this way Just g",
-    "hook": "YOU KNOW WHAT?",
-    "duration": 25,
-    "format": "v3",
-    "vod_start": 3807.75,
-    "vod_end": 3832.75
-  },
-  {
     "file": "maddynf_21.mp4",
     "source": "maddynf",
-    "title": "Maddynf Secures The Ultimate Win!",
+    "title": "Maddynf Won the Match at the FINAL SECOND \ud83c\udfc6",
     "said": "I need a horn one. Oh, this is the other one. Oh, you get that. You're gonna have to have it. I think hit off the back of the... Oh! No way! No! Oh! I'm not leaking. I'm not leaking. Oh! No way! No way! No way! I got it! You got it! I got it! I got it! I got it! Oh! I got it! I got it! I got it! I g",
     "hook": "SYPHER, REPLAYS & MADDY GO CRAZY",
     "duration": 25,
