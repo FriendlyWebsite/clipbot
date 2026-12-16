@@ -221,6 +221,18 @@
       ],
       "refused": [],
       "problems": []
+    },
+    {
+      "date": "2026-12-16",
+      "health": "Posting pipeline is healthy with 20 measured shorts and zero operational errors.",
+      "insights": "Replays POV content continues to lead the channel with an average of 3 views in 24 hours (n=11), compared to 1 view each for Sypher (n=6) and Maddynf (n=3). Slot 08:30 IST remains our strongest tested window with 2 avg views across 7 shorts, including the recent 6-view peak on the invisible wall clip. Collaborative moments where creators react to each other or admit mistakes continue to generate the best retention.",
+      "done": [
+        "retitled sypher_19.mp4 \u2192 \u201cSypher OVERSHOT the Easy Shot \ud83d\ude2d\u201d",
+        "re-ranked the queue (next up: maddynf_13.mp4)",
+        "posting times: pinned ['08:30'], avoiding ['22:30'] (for 4 days)"
+      ],
+      "refused": [],
+      "problems": []
     }
   ],
   "hypotheses": [
@@ -228,19 +240,19 @@
       "id": "h1_sypher_pov",
       "statement": "SypherPK clips will generate higher average view counts than other streamer POVs due to stronger brand search volume.",
       "status": "rejected",
-      "evidence": "Across 19 measured shorts, Replays POV leads with 3 avg views (n=10) vs Sypher (n=6, avg 1) and Maddynf (n=3, avg 1)."
+      "evidence": "Across 20 measured shorts, Replays POV leads with 3 avg views (n=11) vs Sypher (n=6, avg 1) and Maddynf (n=3, avg 1)."
     },
     {
       "id": "h2_milestone_titles",
       "statement": "Titles highlighting specific game actions or fails with capitalized keywords yield higher click-through engagement than generic phrasing.",
       "status": "supported",
-      "evidence": "Clips detailing specific events like secret shortcuts and trap fails drive top engagement over generic phrasing."
+      "evidence": "Specific action titles like 'Sypher Hit an INVISIBLE WALL Again' generated our highest recent engagement (6 views), outperforming generic titles."
     },
     {
       "id": "h3_collaborative_fails",
-      "statement": "Clips highlighting streamer interaction and playful blame (e.g. selling/griefing) achieve higher retention and views than solo gameplay moments.",
+      "statement": "Clips highlighting streamer interaction and playful blame achieve higher retention and views than solo gameplay moments.",
       "status": "testing",
-      "evidence": "Collaborative griefing clips like Replays trapping everyone reached up to 5 views; testing maddynf_20 at the front of the queue."
+      "evidence": "Collaborative clips and shared fail moments consistently represent our top performers (5-6 views), whereas solo misplays stay at 0-1 views."
     }
   ]
 }
