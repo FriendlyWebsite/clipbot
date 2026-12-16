@@ -255,28 +255,6 @@
     "vod_end": 7612
   },
   {
-    "file": "sypher_19.mp4",
-    "source": "sypher",
-    "title": "Sypher Got Knocked OUT OF BOUNDS \ud83d\ude2d",
-    "said": "I'm so dumb for doing that I'm so dumb No, no, no, no, no, no, no, no, no Dude, I overshot it It's so easy. It's so easy to overshoot. It's so easy I was overshotting I guess i'm No I feel like it's gonna be 50 the ball. Oh, you just pushed me out of bounds No way Because that was overshooty There's",
-    "hook": "YOU PUSHED ME OUT OF BOUNDS",
-    "duration": 25,
-    "format": "v3",
-    "vod_start": 4280,
-    "vod_end": 4305
-  },
-  {
-    "file": "sypher_21.mp4",
-    "source": "sypher",
-    "title": "Sypher Hit the Pin on the FINAL HOLE \ud83d\udc80",
-    "said": "Oh, I've ever shot it No! Two more holes, Maddie Two more I'm gonna serve Miss Nikki again Don't get nervous, Maddie Don't get nervous No, I'm selling I just can't keep a lead What do we have? Oh, are we We go I'm thinking right here 21% I'm gonna do two holes Two heads and I'm in Let's go 30% right",
-    "hook": "I HIT THE PIN",
-    "duration": 25,
-    "format": "v3",
-    "vod_start": 6635,
-    "vod_end": 6660
-  },
-  {
     "file": "sypher_22.mp4",
     "source": "sypher",
     "title": "Sypher Admitted He's the WORST Golfer \ud83d\ude02",
@@ -297,6 +275,28 @@
     "format": "v3",
     "vod_start": 3807.75,
     "vod_end": 3832.75
+  },
+  {
+    "file": "sypher_19.mp4",
+    "source": "sypher",
+    "title": "Sypher Got Knocked OUT OF BOUNDS \ud83d\ude2d",
+    "said": "I'm so dumb for doing that I'm so dumb No, no, no, no, no, no, no, no, no Dude, I overshot it It's so easy. It's so easy to overshoot. It's so easy I was overshotting I guess i'm No I feel like it's gonna be 50 the ball. Oh, you just pushed me out of bounds No way Because that was overshooty There's",
+    "hook": "YOU PUSHED ME OUT OF BOUNDS",
+    "duration": 25,
+    "format": "v3",
+    "vod_start": 4280,
+    "vod_end": 4305
+  },
+  {
+    "file": "sypher_21.mp4",
+    "source": "sypher",
+    "title": "Sypher Hit the Pin on the FINAL HOLE \ud83d\udc80",
+    "said": "Oh, I've ever shot it No! Two more holes, Maddie Two more I'm gonna serve Miss Nikki again Don't get nervous, Maddie Don't get nervous No, I'm selling I just can't keep a lead What do we have? Oh, are we We go I'm thinking right here 21% I'm gonna do two holes Two heads and I'm in Let's go 30% right",
+    "hook": "I HIT THE PIN",
+    "duration": 25,
+    "format": "v3",
+    "vod_start": 6635,
+    "vod_end": 6660
   },
   {
     "file": "maddynf_16.mp4",
@@ -345,7 +345,7 @@
   {
     "file": "maddynf_13.mp4",
     "source": "maddynf",
-    "title": "Maddynf and Replays Had TOO MUCH FUN \ud83d\ude02",
+    "title": "Maddynf and Replays Couldn't Stop LAUGHING \ud83d\ude02",
     "said": "just happen I'm gonna oh gosh this is fun though I like this one you agree it's both of us read a play game you can hop on and play oh no no no no no no I'm sorry mad him so I was",
     "hook": "YOU AGREE?",
     "duration": 25,
@@ -356,7 +356,7 @@
   {
     "file": "maddynf_12.mp4",
     "source": "maddynf",
-    "title": "Maddynf Restored World Balance \u2696\ufe0f",
+    "title": "Maddynf Got the CRAZIEST Knockback \ud83d\udca5",
     "said": "You wait that you are like restoring balance in the world. I Guess let's go say knock back players all that's sick Like on I can't make it from here. There's no way. Oh Whoa, whoa, whoa, whoa, whoa, what did I just do like one? He's too low way too low. Oh my gosh",
     "hook": "WHAT DID I JUST DO?",
     "duration": 25,
