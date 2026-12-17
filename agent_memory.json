@@ -233,6 +233,16 @@
       ],
       "refused": [],
       "problems": []
+    },
+    {
+      "date": "2026-12-17",
+      "health": "Posting pipeline is healthy with 22 measured shorts and zero operational errors.",
+      "insights": "Replays POV content continues to lead the channel with an average of 3 views in 24 hours (n=11), compared to 1 view each for Maddynf (n=4) and 0 for Sypher (n=7). Slot 08:30 IST remains our strongest tested window with 2 avg views across 8 shorts. Collaborative moments and specific fail titles continue to outperform generic options.",
+      "done": [
+        "re-ranked the queue (next up: sypher_21.mp4)"
+      ],
+      "refused": [],
+      "problems": []
     }
   ],
   "hypotheses": [
@@ -240,13 +250,13 @@
       "id": "h1_sypher_pov",
       "statement": "SypherPK clips will generate higher average view counts than other streamer POVs due to stronger brand search volume.",
       "status": "rejected",
-      "evidence": "Across 20 measured shorts, Replays POV leads with 3 avg views (n=11) vs Sypher (n=6, avg 1) and Maddynf (n=3, avg 1)."
+      "evidence": "Across 22 measured shorts, Replays POV leads with 3 avg views (n=11) vs Maddynf (n=4, avg 1) and Sypher (n=7, avg 0)."
     },
     {
       "id": "h2_milestone_titles",
       "statement": "Titles highlighting specific game actions or fails with capitalized keywords yield higher click-through engagement than generic phrasing.",
       "status": "supported",
-      "evidence": "Specific action titles like 'Sypher Hit an INVISIBLE WALL Again' generated our highest recent engagement (6 views), outperforming generic titles."
+      "evidence": "Specific action titles like 'Sypher Hit an Invisible Wall Again' generated our highest recent engagement (6 views), outperforming generic titles."
     },
     {
       "id": "h3_collaborative_fails",
