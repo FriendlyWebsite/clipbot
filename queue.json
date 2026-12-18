@@ -299,17 +299,6 @@
     "vod_end": 4798.75
   },
   {
-    "file": "sypher_21.mp4",
-    "source": "sypher",
-    "title": "Sypher Hit the Pin on the FINAL HOLE \ud83d\udc80",
-    "said": "Oh, I've ever shot it No! Two more holes, Maddie Two more I'm gonna serve Miss Nikki again Don't get nervous, Maddie Don't get nervous No, I'm selling I just can't keep a lead What do we have? Oh, are we We go I'm thinking right here 21% I'm gonna do two holes Two heads and I'm in Let's go 30% right",
-    "hook": "I HIT THE PIN",
-    "duration": 25,
-    "format": "v3",
-    "vod_start": 6635,
-    "vod_end": 6660
-  },
-  {
     "file": "sypher_19.mp4",
     "source": "sypher",
     "title": "Sypher OVERSHOT the Easy Shot \ud83d\ude2d",
@@ -330,6 +319,17 @@
     "format": "v3",
     "vod_start": 6978.75,
     "vod_end": 7003.75
+  },
+  {
+    "file": "sypher_21.mp4",
+    "source": "sypher",
+    "title": "Sypher Hit the Pin on the FINAL HOLE \ud83d\udc80",
+    "said": "Oh, I've ever shot it No! Two more holes, Maddie Two more I'm gonna serve Miss Nikki again Don't get nervous, Maddie Don't get nervous No, I'm selling I just can't keep a lead What do we have? Oh, are we We go I'm thinking right here 21% I'm gonna do two holes Two heads and I'm in Let's go 30% right",
+    "hook": "I HIT THE PIN",
+    "duration": 25,
+    "format": "v3",
+    "vod_start": 6635,
+    "vod_end": 6660
   },
   {
     "file": "maddynf_14.mp4",
