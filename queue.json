@@ -321,28 +321,6 @@
     "vod_end": 7003.75
   },
   {
-    "file": "sypher_21.mp4",
-    "source": "sypher",
-    "title": "Sypher Hit the Pin on the FINAL HOLE \ud83d\udc80",
-    "said": "Oh, I've ever shot it No! Two more holes, Maddie Two more I'm gonna serve Miss Nikki again Don't get nervous, Maddie Don't get nervous No, I'm selling I just can't keep a lead What do we have? Oh, are we We go I'm thinking right here 21% I'm gonna do two holes Two heads and I'm in Let's go 30% right",
-    "hook": "I HIT THE PIN",
-    "duration": 25,
-    "format": "v3",
-    "vod_start": 6635,
-    "vod_end": 6660
-  },
-  {
-    "file": "maddynf_14.mp4",
-    "source": "maddynf",
-    "title": "Maddynf Went After the HUGE Egg \ud83e\udd5a",
-    "said": "I'll be the guy again. I'll be wait. I want I want this big one. Yeah, man. I'm gonna grab the small one I'm gonna try to get it across No, wait, you got to take it further. Yeah, it's ready. Wait. I accidentally switched to a lower upgrade I'm a bot. Sorry. Go ahead. Yeah, which one do you add with",
-    "hook": "WHAT'S THE RECOMMENDED SPEED?",
-    "duration": 25,
-    "format": "v3",
-    "vod_start": 7634.75,
-    "vod_end": 7659.75
-  },
-  {
     "file": "maddynf_18.mp4",
     "source": "maddynf",
     "title": "Maddynf Found a Giant Rat Sidekick \ud83d\udc00",
@@ -365,15 +343,26 @@
     "vod_end": 3738.75
   },
   {
-    "file": "maddynf_19.mp4",
-    "source": "maddynf",
-    "title": "Maddynf Forgot How the Controls Work \ud83d\ude2d",
-    "said": "Oh Oh, it is that you wait. I can't have not know that That's what it says to me press, but I don't think that's what it actually is who's my press my scroll nothing happens Yeah, I don't know for me. It worked. That's weird. I can't clean everything. I guess ready 40k",
-    "hook": "SYPHER, REPLAYS & MADDY GO CRAZY",
+    "file": "sypher_21.mp4",
+    "source": "sypher",
+    "title": "Sypher Hit the Pin on the FINAL HOLE \ud83d\udc80",
+    "said": "Oh, I've ever shot it No! Two more holes, Maddie Two more I'm gonna serve Miss Nikki again Don't get nervous, Maddie Don't get nervous No, I'm selling I just can't keep a lead What do we have? Oh, are we We go I'm thinking right here 21% I'm gonna do two holes Two heads and I'm in Let's go 30% right",
+    "hook": "I HIT THE PIN",
     "duration": 25,
     "format": "v3",
-    "vod_start": 7401.75,
-    "vod_end": 7426.75
+    "vod_start": 6635,
+    "vod_end": 6660
+  },
+  {
+    "file": "maddynf_14.mp4",
+    "source": "maddynf",
+    "title": "Maddynf Went After the HUGE Egg \ud83e\udd5a",
+    "said": "I'll be the guy again. I'll be wait. I want I want this big one. Yeah, man. I'm gonna grab the small one I'm gonna try to get it across No, wait, you got to take it further. Yeah, it's ready. Wait. I accidentally switched to a lower upgrade I'm a bot. Sorry. Go ahead. Yeah, which one do you add with",
+    "hook": "WHAT'S THE RECOMMENDED SPEED?",
+    "duration": 25,
+    "format": "v3",
+    "vod_start": 7634.75,
+    "vod_end": 7659.75
   },
   {
     "file": "maddynf_21.mp4",
@@ -385,5 +374,16 @@
     "format": "v3",
     "vod_start": 8434.75,
     "vod_end": 8459.75
+  },
+  {
+    "file": "maddynf_19.mp4",
+    "source": "maddynf",
+    "title": "Maddynf Forgot the CONTROLS Completely \ud83d\ude2d",
+    "said": "Oh Oh, it is that you wait. I can't have not know that That's what it says to me press, but I don't think that's what it actually is who's my press my scroll nothing happens Yeah, I don't know for me. It worked. That's weird. I can't clean everything. I guess ready 40k",
+    "hook": "SYPHER, REPLAYS & MADDY GO CRAZY",
+    "duration": 25,
+    "format": "v3",
+    "vod_start": 7401.75,
+    "vod_end": 7426.75
   }
 ]

@@ -253,6 +253,20 @@
       ],
       "refused": [],
       "problems": []
+    },
+    {
+      "date": "2026-12-19",
+      "health": "Posting is operating normally, but the queue is critically low with only 4 clips remaining.",
+      "insights": "With 26 measured shorts, Replays POV continues to hold the highest average at 3 views per short, though collaborative clips featuring Maddynf and the group are showing promising spikes (such as the recent 7-view peak on the rat sidekick clip). Slot 08:30 IST remains the most dependable morning slot with an average of 2 views across 10 shorts, while 20:30 IST is demonstrating early potential in evening hours. The current 2-posts-per-day cadence will exhaust the remaining inventory within 48 hours without a reclip batch.",
+      "done": [
+        "started re-clipping the VODs with the current style guide",
+        "retitled maddynf_19.mp4 \u2192 \u201cMaddynf Forgot the CONTROLS Completely \ud83d\ude2d\u201d",
+        "re-ranked the queue (next up: sypher_21.mp4)"
+      ],
+      "refused": [],
+      "problems": [
+        "only 4 clips left in the queue"
+      ]
     }
   ],
   "hypotheses": [
@@ -260,19 +274,19 @@
       "id": "h1_sypher_pov",
       "statement": "SypherPK clips will generate higher average view counts than other streamer POVs due to stronger brand search volume.",
       "status": "rejected",
-      "evidence": "Across 24 measured shorts, Replays POV leads with 3 avg views (n=11) vs Maddynf (n=6, avg 1) and Sypher (n=7, avg 0)."
+      "evidence": "Across 26 measured shorts, Replays POV leads with 3 avg views (n=11) compared to Maddynf (n=7, avg 1) and Sypher (n=8, avg 1)."
     },
     {
       "id": "h2_milestone_titles",
       "statement": "Titles highlighting specific game actions or fails with capitalized keywords yield higher click-through engagement than generic phrasing.",
       "status": "supported",
-      "evidence": "Specific action titles like 'Sypher Hit an Invisible Wall Again' generated our highest recent engagement (6 views), outperforming generic titles."
+      "evidence": "Specific action titles like 'Sypher Hit an Invisible Wall Again' (6 views) and 'Maddynf Found a Giant Rat Sidekick' (7 views) significantly outperform vague setups."
     },
     {
       "id": "h3_collaborative_fails",
       "statement": "Clips highlighting streamer interaction and playful blame achieve higher retention and views than solo gameplay moments.",
-      "status": "testing",
-      "evidence": "Collaborative clips and shared fail moments consistently represent our top performers (5-6 views), whereas solo misplays stay at 0-1 views."
+      "status": "supported",
+      "evidence": "Multi-streamer fail clips ('Maddynf Found a Giant Rat Sidekick' at 7 views, 'Sypher Hit an Invisible Wall' at 6 views, 'Replays Trapped Everyone' at 5 views) consistently drive the channel's top performances."
     }
   ]
 }
