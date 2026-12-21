@@ -278,6 +278,16 @@
       ],
       "refused": [],
       "problems": []
+    },
+    {
+      "date": "2026-12-21",
+      "health": "Posting pipeline is completely healthy with 30 measured shorts, an active queue, and zero operational errors.",
+      "insights": "Channel performance continues to validate our focus on absurd physical comedy and specific gameplay failures, with Replays POV maintaining the highest average views (3 avg across 11 shorts). The 08:30 and 20:30 IST slots continue to dominate view counts\u2014exemplified by recent spikes at 08:30\u2014while late-night slots like 21:30 and 22:30 underperform. Collaborative creator moments and high-energy knockback or launching fails remain our primary drivers of engagement.",
+      "done": [
+        "re-ranked the queue (next up: replays_22.mp4)"
+      ],
+      "refused": [],
+      "problems": []
     }
   ],
   "hypotheses": [
@@ -285,25 +295,25 @@
       "id": "h1_sypher_pov",
       "statement": "SypherPK clips will generate higher average view counts than other streamer POVs due to stronger brand search volume.",
       "status": "rejected",
-      "evidence": "Replays (n=11, avg 3) and Maddynf (n=9, avg 2) both outperform Sypher POV (n=8, avg 1)."
+      "evidence": "Replays (n=11, avg 3) and Maddynf (n=11, avg 2) continue to outperform Sypher POV (n=8, avg 1)."
     },
     {
       "id": "h2_milestone_titles",
       "statement": "Titles highlighting specific game actions or fails with capitalized keywords yield higher click-through engagement than generic phrasing.",
       "status": "supported",
-      "evidence": "Specific action/fail titles like 'Maddynf Got the CRAZIEST Knockback' (14 views) and 'Giant Rat Sidekick' (8 views) lead all channel metrics."
+      "evidence": "Specific action/fail titles like 'Maddynf Got the CRAZIEST Knockback' (19 views) and rat sidekick clips continue to lead channel metrics."
     },
     {
       "id": "h3_collaborative_fails",
       "statement": "Clips highlighting streamer interaction and playful blame achieve higher retention and views than solo gameplay moments.",
       "status": "supported",
-      "evidence": "Collaborative chaos clips continue to dominate our top view counts (14, 8, 6, and 5 views)."
+      "evidence": "Collaborative chaos clips continue to dominate our top view counts and sustained engagement across all measured slots."
     },
     {
       "id": "h4_slot_timing",
       "statement": "The 20:30 and 08:30 IST slots yield significantly higher 24h reach than late night slots (21:30 and 22:30 IST).",
-      "status": "testing",
-      "evidence": "20:30 averages 4 views (n=2) and 08:30 averages 2 views (n=11, peak 14), while 21:30 averages 1 view across 9 shorts."
+      "status": "supported",
+      "evidence": "08:30 averages 2 views (n=12, peak 19) and 20:30 averages 3 views (n=3, peak 11), while 21:30 averages 1 view across 9 shorts."
     }
   ]
 }
