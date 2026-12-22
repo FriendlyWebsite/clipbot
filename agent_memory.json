@@ -288,6 +288,16 @@
       ],
       "refused": [],
       "problems": []
+    },
+    {
+      "date": "2026-12-22",
+      "health": "Posting pipeline is completely healthy with 32 measured shorts, a robust queue, and zero operational errors.",
+      "insights": "Channel metrics continue to validate our focus on absurd physical comedy and collaborative streamer chaos, with Replays and Maddynf POVs consistently outperforming Sypher. The 08:30 and 20:30 IST pinned slots remain our strongest distribution windows, while late slots like 21:30 continue to underperform. Specific action titles and high-energy fail hooks drive the strongest viewer retention.",
+      "done": [
+        "re-ranked the queue (next up: replays_22.mp4)"
+      ],
+      "refused": [],
+      "problems": []
     }
   ],
   "hypotheses": [
@@ -295,13 +305,13 @@
       "id": "h1_sypher_pov",
       "statement": "SypherPK clips will generate higher average view counts than other streamer POVs due to stronger brand search volume.",
       "status": "rejected",
-      "evidence": "Replays (n=11, avg 3) and Maddynf (n=11, avg 2) continue to outperform Sypher POV (n=8, avg 1)."
+      "evidence": "Replays (n=12, avg 3) and Maddynf (n=12, avg 3) continue to outperform Sypher POV (n=8, avg 1)."
     },
     {
       "id": "h2_milestone_titles",
       "statement": "Titles highlighting specific game actions or fails with capitalized keywords yield higher click-through engagement than generic phrasing.",
       "status": "supported",
-      "evidence": "Specific action/fail titles like 'Maddynf Got the CRAZIEST Knockback' (19 views) and rat sidekick clips continue to lead channel metrics."
+      "evidence": "Specific action/fail titles like 'Maddynf Got the CRAZIEST Knockback' and recent unexpected movement clips continue to lead channel metrics."
     },
     {
       "id": "h3_collaborative_fails",
@@ -313,7 +323,7 @@
       "id": "h4_slot_timing",
       "statement": "The 20:30 and 08:30 IST slots yield significantly higher 24h reach than late night slots (21:30 and 22:30 IST).",
       "status": "supported",
-      "evidence": "08:30 averages 2 views (n=12, peak 19) and 20:30 averages 3 views (n=3, peak 11), while 21:30 averages 1 view across 9 shorts."
+      "evidence": "08:30 averages 3 views (n=13) and 20:30 averages 3 views (n=3), while 21:30 averages 1 view across 9 shorts."
     }
   ]
 }
