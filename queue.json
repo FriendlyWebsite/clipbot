@@ -409,6 +409,28 @@
     "vod_end": 4080.0
   },
   {
+    "file": "sypher_24.mp4",
+    "source": "sypher",
+    "title": "Sypher ESCAPED with 1 Millisecond Left \ud83d\ude31",
+    "said": "I'm grabbing it now. Okay. Wait. Wait a while because I'm so deep. Oh, Eddie. Wait. Wait. Wait till, uh, wait. Yeah. Wait. Is it coming towards me? Yeah. Is it? Is it? Is it? Wait till it's really forward. That thing is so bad. It's not going to make it to be the time. It's not going to make it to b",
+    "hook": "THE MONSTER WAS MILLIMETERS AWAY",
+    "duration": 25,
+    "format": "v3",
+    "vod_start": 7708.0,
+    "vod_end": 7733.0
+  },
+  {
+    "file": "maddynf_26.mp4",
+    "source": "maddynf",
+    "title": "Replays Hit the FLAG on the Final Hole \ud83d\ude31",
+    "said": "That was beautiful. Oh, too short. Too short. That was beautiful. That was insane. They're going. No, no, no, no, no. What? I hit the flag. I hit the pin. No way. Oh, my gosh. Oh, my God. It's a one. It's a one hit difference on the final hole. Stop it. I got to hit a hole in one to catch. Are you p",
+    "hook": "HE HIT THE PIN DIRECTLY",
+    "duration": 25,
+    "format": "v3",
+    "vod_start": 5403.0,
+    "vod_end": 5428.0
+  },
+  {
     "file": "replays_22.mp4",
     "source": "replays",
     "title": "Sypher Couldn't Stop ROLLING Backwards \ud83d\ude2d",
@@ -431,17 +453,6 @@
     "vod_end": 6660
   },
   {
-    "file": "sypher_24.mp4",
-    "source": "sypher",
-    "title": "Sypher ESCAPED with 1 Millisecond Left \ud83d\ude31",
-    "said": "I'm grabbing it now. Okay. Wait. Wait a while because I'm so deep. Oh, Eddie. Wait. Wait. Wait till, uh, wait. Yeah. Wait. Is it coming towards me? Yeah. Is it? Is it? Is it? Wait till it's really forward. That thing is so bad. It's not going to make it to be the time. It's not going to make it to b",
-    "hook": "THE MONSTER WAS MILLIMETERS AWAY",
-    "duration": 25,
-    "format": "v3",
-    "vod_start": 7708.0,
-    "vod_end": 7733.0
-  },
-  {
     "file": "maddynf_14.mp4",
     "source": "maddynf",
     "title": "Maddynf Went After the HUGE Egg \ud83e\udd5a",
@@ -451,17 +462,6 @@
     "format": "v3",
     "vod_start": 7634.75,
     "vod_end": 7659.75
-  },
-  {
-    "file": "maddynf_26.mp4",
-    "source": "maddynf",
-    "title": "Replays Hit the FLAG on the Final Hole \ud83d\ude31",
-    "said": "That was beautiful. Oh, too short. Too short. That was beautiful. That was insane. They're going. No, no, no, no, no. What? I hit the flag. I hit the pin. No way. Oh, my gosh. Oh, my God. It's a one. It's a one hit difference on the final hole. Stop it. I got to hit a hole in one to catch. Are you p",
-    "hook": "HE HIT THE PIN DIRECTLY",
-    "duration": 25,
-    "format": "v3",
-    "vod_start": 5403.0,
-    "vod_end": 5428.0
   },
   {
     "file": "sypher_30.mp4",
