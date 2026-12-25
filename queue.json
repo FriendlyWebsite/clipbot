@@ -431,39 +431,6 @@
     "vod_end": 5428.0
   },
   {
-    "file": "replays_22.mp4",
-    "source": "replays",
-    "title": "Sypher Couldn't Stop ROLLING Backwards \ud83d\ude2d",
-    "said": "Yeah, this is a pretty bad one for me. Oh my what am I doing? I just what am I doing? Why am I rolling? Why am I rolling? Why am I rolling? Why am I rolling? I'm selling. I'm selling How do I sell my bull from rolling? Bogey. We'll have to take that chat. Oh Is this Roblox? This is four night. This ",
-    "hook": "HE CANNOT STOP ROLLING BACKWARDS",
-    "duration": 25,
-    "format": "v3",
-    "vod_start": 6017.0,
-    "vod_end": 6042.0
-  },
-  {
-    "file": "sypher_21.mp4",
-    "source": "sypher",
-    "title": "Sypher Hit the Pin on the FINAL HOLE \ud83d\udc80",
-    "said": "Oh, I've ever shot it No! Two more holes, Maddie Two more I'm gonna serve Miss Nikki again Don't get nervous, Maddie Don't get nervous No, I'm selling I just can't keep a lead What do we have? Oh, are we We go I'm thinking right here 21% I'm gonna do two holes Two heads and I'm in Let's go 30% right",
-    "hook": "I HIT THE PIN",
-    "duration": 25,
-    "format": "v3",
-    "vod_start": 6635,
-    "vod_end": 6660
-  },
-  {
-    "file": "maddynf_14.mp4",
-    "source": "maddynf",
-    "title": "Maddynf Went After the HUGE Egg \ud83e\udd5a",
-    "said": "I'll be the guy again. I'll be wait. I want I want this big one. Yeah, man. I'm gonna grab the small one I'm gonna try to get it across No, wait, you got to take it further. Yeah, it's ready. Wait. I accidentally switched to a lower upgrade I'm a bot. Sorry. Go ahead. Yeah, which one do you add with",
-    "hook": "WHAT'S THE RECOMMENDED SPEED?",
-    "duration": 25,
-    "format": "v3",
-    "vod_start": 7634.75,
-    "vod_end": 7659.75
-  },
-  {
     "file": "sypher_30.mp4",
     "source": "sypher",
     "title": "Maddynf KNOCKED Sypher Off the Map \ud83d\udc80",
@@ -473,17 +440,6 @@
     "format": "v3",
     "vod_start": 6498.0,
     "vod_end": 6523.0
-  },
-  {
-    "file": "replays_18.mp4",
-    "source": "replays",
-    "title": "Maddynf Got Chased by a GIANT Monster \ud83c\udfc3\u200d\u2640\ufe0f",
-    "said": "Let me know when I'm ready. I'm at the egg. No way. You got it hurts. Okay. I'm picking up right now. I'm sorry yet. Don't pick it up yet. Wait, wait. Wait till it's like halfway. Oh, my God. That thing is so fast. No. I got. Go. Go, Daddy. Go. Daddy. Get out. Get out. Get out. I mean, you got it. I",
-    "hook": "RUN MATTY RUN FOR YOUR LIFE",
-    "duration": 25,
-    "format": "v3",
-    "vod_start": 8890.0,
-    "vod_end": 8915.0
   },
   {
     "file": "maddynf_25.mp4",
@@ -517,6 +473,50 @@
     "format": "v3",
     "vod_start": 6501.0,
     "vod_end": 6526.0
+  },
+  {
+    "file": "replays_22.mp4",
+    "source": "replays",
+    "title": "Sypher Couldn't Stop ROLLING Backwards \ud83d\ude2d",
+    "said": "Yeah, this is a pretty bad one for me. Oh my what am I doing? I just what am I doing? Why am I rolling? Why am I rolling? Why am I rolling? Why am I rolling? I'm selling. I'm selling How do I sell my bull from rolling? Bogey. We'll have to take that chat. Oh Is this Roblox? This is four night. This ",
+    "hook": "HE CANNOT STOP ROLLING BACKWARDS",
+    "duration": 25,
+    "format": "v3",
+    "vod_start": 6017.0,
+    "vod_end": 6042.0
+  },
+  {
+    "file": "sypher_21.mp4",
+    "source": "sypher",
+    "title": "Sypher Hit the Pin on the FINAL HOLE \ud83d\udc80",
+    "said": "Oh, I've ever shot it No! Two more holes, Maddie Two more I'm gonna serve Miss Nikki again Don't get nervous, Maddie Don't get nervous No, I'm selling I just can't keep a lead What do we have? Oh, are we We go I'm thinking right here 21% I'm gonna do two holes Two heads and I'm in Let's go 30% right",
+    "hook": "I HIT THE PIN",
+    "duration": 25,
+    "format": "v3",
+    "vod_start": 6635,
+    "vod_end": 6660
+  },
+  {
+    "file": "maddynf_14.mp4",
+    "source": "maddynf",
+    "title": "Maddynf Went After the HUGE Egg \ud83e\udd5a",
+    "said": "I'll be the guy again. I'll be wait. I want I want this big one. Yeah, man. I'm gonna grab the small one I'm gonna try to get it across No, wait, you got to take it further. Yeah, it's ready. Wait. I accidentally switched to a lower upgrade I'm a bot. Sorry. Go ahead. Yeah, which one do you add with",
+    "hook": "WHAT'S THE RECOMMENDED SPEED?",
+    "duration": 25,
+    "format": "v3",
+    "vod_start": 7634.75,
+    "vod_end": 7659.75
+  },
+  {
+    "file": "replays_18.mp4",
+    "source": "replays",
+    "title": "Maddynf Got Chased by a GIANT Monster \ud83c\udfc3\u200d\u2640\ufe0f",
+    "said": "Let me know when I'm ready. I'm at the egg. No way. You got it hurts. Okay. I'm picking up right now. I'm sorry yet. Don't pick it up yet. Wait, wait. Wait till it's like halfway. Oh, my God. That thing is so fast. No. I got. Go. Go, Daddy. Go. Daddy. Get out. Get out. Get out. I mean, you got it. I",
+    "hook": "RUN MATTY RUN FOR YOUR LIFE",
+    "duration": 25,
+    "format": "v3",
+    "vod_start": 8890.0,
+    "vod_end": 8915.0
   },
   {
     "file": "replays_26.mp4",
