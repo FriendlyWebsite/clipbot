@@ -68,7 +68,7 @@ def make(prompt, width, height, refs=(), seed=None, tries=3):
     last = None
     for attempt in range(tries):
         try:
-            return cf_image(prompt, width, height, refs, seed), "cloudflare"
+            return cf_image(prompt, width, height, refs, None if seed is None else seed + attempt * 7919), "cloudflare"
         except Exception as e:
             last = e
             print(f"  cloudflare try {attempt + 1} failed: {e}", flush=True)

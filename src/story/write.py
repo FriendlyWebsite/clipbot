@@ -195,6 +195,60 @@ MOVES = ("push_in", "pull_out", "pan_left", "pan_right", "tilt_up", "tilt_down",
 BAD_ENDINGS = ("to be continued", "part 2", "what will", "what happens next", "find out", "stay tuned", "?")
 
 
+def plan_shots(key, story):
+    """Second pass, used when the writer skipped the picture plan: a 'director' designs 2 shots per scene
+    and a fixed look for each character, so the image model gets vivid, varied, consistent prompts."""
+    have = sum(1 for s in story["scenes"] if len(s.get("shots") or []) >= 1)
+    looks_ok = all(c.get("look") for c in story["characters"])
+    if have >= 0.8 * len(story["scenes"]) and looks_ok:
+        return story
+    cast = [{"id": c["id"], "name": c["name"], "look": c.get("look", "")} for c in story["characters"]]
+    lines = [{"n": i + 1, "narration": s["narration"], "setting": s["setting"],
+              "actors": [{"id": a["id"], "emotion": a["emotion"], "action": a["action"]} for a in s["actors"]]}
+             for i, s in enumerate(story["scenes"])]
+    ask = f"""You are the director of a 50-second Roblox-style animated YouTube Short. Plan the pictures.
+Characters: {json.dumps(cast)}
+Scenes: {json.dumps(lines)}
+
+Return ONLY JSON: {{"looks": {{"<character id>": "fixed visual description used in every picture: avatar type, hair,
+clothes with colors, accessories"}}, "scenes": [{{"shots": [{{"image": "one vivid sentence: who (by name), doing
+what, facial expression, where, camera angle, lighting mood; show the story's strange rule visually", "who":
+["<character id>", ...], "move": "push_in|pull_out|pan_left|pan_right|tilt_up|tilt_down|punch|shake"}}]}}]}}
+Rules: one entry per scene in the same order; 2 shots per scene (1 if the line is very short); vary angles
+(wide establishing, close-up on faces for emotion, over-the-shoulder, low angle, high angle, reaction shot);
+"punch"/"shake" for shocks and the twist, slow "push_in" for emotional moments, "pull_out" for the final shot.
+Family-friendly, no text in the pictures."""
+    try:
+        r = json.loads(call_gemini(key, ask, 0.7))
+        if isinstance(r, list):
+            r = r[0] if r else {}
+    except Exception as e:
+        print("shot planning failed:", e, flush=True)
+        return story
+    ids = {c["id"] for c in story["characters"]}
+    by_name = {re.sub(r"[^a-z0-9]", "", c["name"].lower()): c["id"] for c in story["characters"]}
+    by_name.update({c: c for c in ids})
+    for c in story["characters"]:
+        look = (r.get("looks") or {}).get(c["id"]) or (r.get("looks") or {}).get(c["name"])
+        if look and not c.get("look"):
+            c["look"] = re.sub(r"\s+", " ", str(look))[:160]
+    planned = r.get("scenes") or []
+    for s, p in zip(story["scenes"], planned):
+        if s.get("shots") or not isinstance(p, dict):
+            continue
+        shots = []
+        for sh in (p.get("shots") or [])[:3]:
+            if isinstance(sh, dict) and str(sh.get("image", "")).strip():
+                who = [by_name.get(re.sub(r"[^a-z0-9]", "", str(w).lower())) for w in (sh.get("who") or [])]
+                shots.append({"image": re.sub(r"\s+", " ", str(sh["image"])).strip()[:400],
+                              "who": [w for w in who if w in ids][:3],
+                              "move": sh.get("move") if sh.get("move") in MOVES else "push_in"})
+        s["shots"] = shots
+    n = sum(len(s.get("shots") or []) for s in story["scenes"])
+    print(f"director planned {n} shots", flush=True)
+    return story
+
+
 def ending_ok(key, story):
     """Two checks that the story really ends: a quick text rule, then Gemini acting as a strict editor."""
     last = story["scenes"][-1]["narration"].strip().lower() if story["scenes"] else ""
@@ -248,6 +302,7 @@ def main():
         if not good and attempt < 5:
             print("story has no proper ending (" + why + "); trying again", flush=True)
             continue
+        story = plan_shots(key, story)
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(story, indent=2, ensure_ascii=False))
         print("rule:", story["rule"], "|", len(story["scenes"]), "scenes", flush=True)
