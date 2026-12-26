@@ -1,0 +1,199 @@
+"""Turns the drawn pictures into a moving video: camera moves on every shot, cuts, punch zooms, shake,
+scene transitions, weather/celebration effects and a soft vignette.
+
+Usage: python src/story/motion.py story.json timings.json pictures_dir out.mp4 [--fast]
+The video length matches the narration timings exactly (scene by scene), so captions and voice stay in sync.
+"""
+import json
+import math
+import random
+import subprocess
+import sys
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+FPS = 24
+OVER = 1.24      # pictures are prepared this much larger than the frame so the camera has room to move
+
+
+def ease(t):
+    return t * t * (3 - 2 * t)
+
+
+def ease_out(t):
+    return 1 - (1 - t) ** 3
+
+
+class Shot:
+    def __init__(self, path, move, W, H, rnd):
+        img = cv2.imread(str(path), cv2.IMREAD_COLOR)
+        img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+        h, w = img.shape[:2]
+        k = max(W * OVER / w, H * OVER / h)  # cover the (oversized) frame
+        self.big = cv2.resize(img, (int(w * k + 0.5), int(h * k + 0.5)), interpolation=cv2.INTER_LANCZOS4)
+        self.bh, self.bw = self.big.shape[:2]
+        self.W, self.H = W, H
+        self.move = move
+        self.s0 = max(W / self.bw, H / self.bh)  # scale that shows the whole prepared picture
+        self.rnd = rnd
+        self.jit = [(rnd.uniform(-1, 1), rnd.uniform(-1, 1)) for _ in range(400)]
+
+    def frame(self, t, sec, extra_shake=0.0):
+        """t: 0..1 through the shot, sec: seconds since the shot started."""
+        m = self.move
+        zmax = OVER * 0.97
+        cx, cy = 0.5, 0.45
+        if m == "push_in":
+            z = 1.0 + (0.16) * ease(t)
+        elif m == "pull_out":
+            z = 1.16 - 0.16 * ease(t)
+        elif m in ("pan_left", "pan_right"):
+            z = 1.16
+            u = ease(t)
+            cx = 0.5 + (0.5 - u if m == "pan_left" else u - 0.5) * 0.9
+        elif m in ("tilt_up", "tilt_down"):
+            z = 1.14
+            u = ease(t)
+            cy = 0.5 + (0.5 - u if m == "tilt_up" else u - 0.5) * 0.9
+        elif m == "punch":
+            z = 1.0 + 0.17 * ease_out(min(1.0, t / 0.12)) + 0.03 * t
+            extra_shake = max(extra_shake, 10 * max(0.0, 1 - sec / 0.5))
+        elif m == "shake":
+            z = 1.08 + 0.06 * t
+            extra_shake = max(extra_shake, 9)
+        else:
+            z = 1.0 + 0.1 * ease(t)
+        z *= 1 + 0.006 * math.sin(sec * 2 * math.pi * 0.45)  # gentle "breathing" so nothing sits dead still
+        z = max(1.0, min(zmax, z))
+        s = self.s0 * z
+        ww, wh = self.W / s, self.H / s  # visible window in picture pixels
+        px = ww / 2 + (self.bw - ww) * cx
+        py = wh / 2 + (self.bh - wh) * cy
+        if extra_shake:
+            j = self.jit[int(sec * FPS / 2) % len(self.jit)]
+            px += j[0] * extra_shake / s
+            py += j[1] * extra_shake / s
+        px = min(max(px, ww / 2), self.bw - ww / 2)
+        py = min(max(py, wh / 2), self.bh - wh / 2)
+        M = np.float32([[s, 0, self.W / 2 - s * px], [0, s, self.H / 2 - s * py]])
+        return cv2.warpAffine(self.big, M, (self.W, self.H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+
+
+class Particles:
+    COLORS = {"confetti": [(239, 68, 68), (250, 204, 21), (34, 197, 94), (59, 130, 246), (168, 85, 247)],
+              "money": [(34, 160, 80), (60, 190, 100)], "snow": [(255, 255, 255)], "rain": [(190, 215, 255)],
+              "sparkle": [(255, 240, 150), (255, 255, 255)]}
+
+    def __init__(self, kind, W, H, rnd):
+        self.kind, self.W, self.H = kind, W, H
+        n = {"rain": 140, "snow": 110, "confetti": 90, "money": 40, "sparkle": 45}.get(kind, 0)
+        self.p = [[rnd.uniform(0, W), rnd.uniform(-H, H), rnd.uniform(0.6, 1.4), rnd.uniform(0, 6.28),
+                   rnd.choice(self.COLORS.get(kind, [(255, 255, 255)]))] for _ in range(n)]
+        self.k = W / 1080
+
+    def draw(self, img, dt):
+        k = self.k
+        for q in self.p:
+            x, y, sp, ph, col = q
+            if self.kind == "rain":
+                y += 2200 * k * sp * dt
+                cv2.line(img, (int(x), int(y)), (int(x - 6 * k), int(y - 46 * k * sp)), col, max(1, int(2 * k)), cv2.LINE_AA)
+            elif self.kind == "snow":
+                y += 160 * k * sp * dt
+                x += math.sin(ph + y / (90 * k)) * 0.8
+                cv2.circle(img, (int(x), int(y)), max(2, int(6 * k * sp)), col, -1, cv2.LINE_AA)
+            elif self.kind in ("confetti", "money"):
+                y += (380 if self.kind == "confetti" else 260) * k * sp * dt
+                ph += 6 * dt
+                w = (14 if self.kind == "confetti" else 46) * k * abs(math.cos(ph)) + 2
+                h = (22 if self.kind == "confetti" else 24) * k
+                box = cv2.boxPoints(((x + 30 * math.sin(ph) * k, y), (w, h), math.degrees(ph) % 360))
+                cv2.fillPoly(img, [box.astype(np.int32)], col, cv2.LINE_AA)
+            elif self.kind == "sparkle":
+                ph += 4 * dt * sp
+                a = max(0.0, math.sin(ph))
+                r = int(22 * k * a * sp)
+                if r > 2:
+                    cv2.line(img, (int(x - r), int(y)), (int(x + r), int(y)), col, max(1, int(3 * k)), cv2.LINE_AA)
+                    cv2.line(img, (int(x), int(y - r)), (int(x), int(y + r)), col, max(1, int(3 * k)), cv2.LINE_AA)
+            if y > self.H + 60:
+                y -= self.H + 120
+            if self.kind == "sparkle" and y < 0:
+                y += self.H
+            q[1], q[3] = y, ph
+
+
+def vignette(W, H):
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    d = np.sqrt(((xx - W / 2) / (W / 2)) ** 2 + ((yy - H / 2) / (H / 2)) ** 2)
+    v = np.clip(1.08 - 0.32 * d ** 2.2, 0.62, 1.0)
+    return cv2.merge([(v * 255).astype(np.uint8)] * 3)
+
+
+def main():
+    story = json.loads(Path(sys.argv[1]).read_text())
+    timings = json.loads(Path(sys.argv[2]).read_text())
+    pdir = Path(sys.argv[3])
+    out = Path(sys.argv[4])
+    fast = "--fast" in sys.argv
+    W, H = (540, 960) if fast else (1080, 1920)
+    plan = json.loads((pdir / "shots.json").read_text())["shots"]
+    by_scene = {}
+    for s in plan:
+        by_scene.setdefault(s["scene"], []).append(s)
+    rnd = random.Random(11)
+    vig = vignette(W, H)
+    night = np.array([min(255, int(i * 0.55)) for i in range(256)], np.uint8)
+
+    ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
+                           "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast",
+                           "-crf", "18", "-pix_fmt", "yuv420p", str(out)], stdin=subprocess.PIPE)
+    t_total, f_done, prev = 0.0, 0, None
+    n_sc = len(story["scenes"])
+    for i, sc in enumerate(story["scenes"]):
+        dur = timings["scenes"][i]["duration"] if not fast else min(timings["scenes"][i]["duration"], 1.5)
+        t_total += dur
+        n = int(round(t_total * FPS)) - f_done        # cumulative rounding keeps audio and video in sync
+        f_done += n
+        shots = by_scene.get(i) or by_scene.get(max(k for k in by_scene if k <= i) if any(k <= i for k in by_scene) else min(by_scene))
+        # each shot gets at least ~1.1 s; drop extra shots in very short scenes
+        keep = max(1, min(len(shots), int(n / (FPS * 1.1))))
+        shots = shots[:keep]
+        objs = []
+        for s in shots:
+            move = s.get("move", "push_in")
+            if i == n_sc - 2 and s is shots[0] and move not in ("punch", "shake"):
+                move = "punch"   # make the twist land
+            objs.append(Shot(pdir / s["file"], move, W, H, rnd))
+        effect = sc.get("effect", "none")
+        parts = Particles(effect, W, H, rnd) if effect in Particles.COLORS else None
+        cuts = [round(n * k / len(objs)) for k in range(len(objs) + 1)]
+        for f in range(n):
+            si = max(k for k in range(len(objs)) if cuts[k] <= f)
+            fl = f - cuts[si]
+            ln = max(1, cuts[si + 1] - cuts[si])
+            img = objs[si].frame(fl / ln, fl / FPS, 8 if effect == "shake" else 0.0)
+            if effect == "night":
+                img = cv2.LUT(img, night)
+                img[:, :, 2] = cv2.add(img[:, :, 2], 18)
+            if parts:
+                parts.draw(img, 1 / FPS)
+            img = cv2.multiply(img, vig, scale=1 / 255)
+            if f < 5 and prev is not None and i > 0:      # quick blend from the previous scene
+                img = cv2.addWeighted(prev, 1 - (f + 1) / 6, img, (f + 1) / 6, 0)
+            if effect == "flash" and f < 8:
+                img = cv2.addWeighted(img, f / 8, np.full_like(img, 255), 1 - f / 8, 0)
+            if i == n_sc - 1 and f >= n - 12:              # soft fade at the very end
+                img = cv2.addWeighted(img, (n - f) / 12, np.zeros_like(img), 1 - (n - f) / 12, 0)
+            ff.stdin.write(img.tobytes())
+            prev = img
+        print(f"scene {i}: {len(objs)} shot(s), {n} frames", flush=True)
+    ff.stdin.close()
+    if ff.wait() != 0:
+        raise SystemExit("video encoding failed")
+
+
+if __name__ == "__main__":
+    main()

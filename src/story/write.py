@@ -60,6 +60,13 @@ What makes these go viral:
   (wholesome, sad-then-happy, or shocking). No slow setup. Every sentence moves the story.
 - Simple words a 12-year-old understands. Present tense or simple past. 9-12 scenes, 110-150 words in total
   (about 50 seconds when read aloud). Each scene's narration is 1-2 short sentences.
+- A COMPLETE story with a proper ending, in this shape:
+  1. scene 1: the rule.  2. setup: who the main character is and what they want or fear.
+  3. trouble: the rule causes a problem that gets worse.  4. climax: the hardest moment, the character makes a choice.
+  5. twist + resolution: what the choice leads to, and how the problem is finally solved or changed.
+  6. LAST scene: a closing line that ties back to the rule and leaves the viewer with a feeling (warm, funny,
+     bittersweet or chilling). The last line must sound like an ending, never like "to be continued", a cliffhanger
+     or an open question. A viewer must be able to say exactly how it ended.
 - Family-friendly: no violence, gore, weapons, romance, swearing, or real people/brands.
 - Original: not a copy of a famous story or an existing video.
 
@@ -80,14 +87,24 @@ The animator can ONLY draw what is listed here, so every scene must use these ex
   Use "label_above" with a short label to show the rule visually (e.g. a number or word floating over a head).
 - effect: ["none","shake","zoom","rain","snow","confetti","sparkle","smoke","money","night","flash"]
 - characters: 2-4, each {{"id" (lowercase), "name", "skin" (hex), "shirt" (hex), "pants" (hex), "hair" (hex),
-  "hair_style" (short/long/cap/spiky/bun/none), "accessory" (none/crown/glasses/halo/horns), "size" (0.7-1.3)}}
+  "hair_style" (short/long/cap/spiky/bun/none), "accessory" (none/crown/glasses/halo/horns), "size" (0.7-1.3),
+  "look": "fixed visual description used for EVERY picture of them, e.g. 'boy avatar, messy black hair, red hoodie,
+  blue jeans, white sneakers'"}}
+
+PICTURES: every scene also has "shots": 1-3 camera shots that an AI image model will draw in a polished Roblox 3D
+style, cut together with camera movement. Make them cinematic and varied (close-ups on faces for emotion, wide
+establishing shots, over-the-shoulder, low angle for power, high angle for weakness, reaction shots). Each shot:
+{{"image": "one vivid sentence: who (by name), doing what, with what facial expression, where, camera angle, lighting
+mood. Show the rule visually (the bricks, the numbers, the glow...)", "who": [actor ids in the picture, max 3],
+"move": "push_in|pull_out|pan_left|pan_right|tilt_up|tilt_down|punch|shake"}}. Use "punch" or "shake" for shocks
+and the twist; slow "push_in" for emotional moments. Around 20-24 shots in the whole story.
 
 Return ONLY JSON:
-{{"rule": "In this world, ...", "title": "In This World, <short hook> <one emoji>" (max 60 chars, no hashtags),
+{{"rule": "In this world, ...", "ending": "one sentence: how the story ends and why it is satisfying", "title": "In This World, <short hook> <one emoji>" (max 60 chars, no hashtags),
  "description": "one sentence teaser + question for comments", "mood": "funny|emotional|eerie|wholesome",
  "characters": [...],
  "scenes": [{{"narration": "...", "setting": "...", "shot": "...", "focus": "<actor id>", "actors": [...],
-   "props": [...], "effect": "..."}}]}}
+   "props": [...], "effect": "...", "shots": [...]}}]}}
 The first scene's narration must be exactly the rule sentence."""
 
 
@@ -106,6 +123,7 @@ def clean(story):
             "hair": c.get("hair") if re.fullmatch(r"#[0-9a-fA-F]{6}", str(c.get("hair"))) else "#2b1a0e",
             "hair_style": c.get("hair_style") if c.get("hair_style") in ("short", "long", "cap", "spiky", "bun", "none") else "short",
             "accessory": c.get("accessory") if c.get("accessory") in ("crown", "glasses", "halo", "horns") else None,
+            "look": re.sub(r"\s+", " ", str(c.get("look") or ""))[:160],
             "size": max(0.7, min(1.3, float(c.get("size") or 1.0))) if str(c.get("size", "1")).replace(".", "", 1).isdigit() else 1.0,
         })
     ids = {c["id"] for c in chars}
@@ -141,7 +159,16 @@ def clean(story):
                               "count": max(1, min(6, int(p.get("count") or 1))) if str(p.get("count", 1)).isdigit() else 1,
                               "label": str(p.get("label") or "")[:24]})
         focus = id_map.get(re.sub(r"[^a-z0-9]", "", str(s.get("focus", "")).lower()))
+        shots = []
+        for sh in (s.get("shots") or [])[:3]:
+            if not isinstance(sh, dict) or not str(sh.get("image", "")).strip():
+                continue
+            who = [id_map.get(re.sub(r"[^a-z0-9]", "", str(w).lower())) for w in (sh.get("who") or [])]
+            shots.append({"image": re.sub(r"\s+", " ", str(sh["image"])).strip()[:400],
+                          "who": [w for w in who if w in ids][:3],
+                          "move": sh.get("move") if sh.get("move") in MOVES else random.choice(["push_in", "pan_left", "pan_right"])})
         scenes.append({
+            "shots": shots,
             "narration": re.sub(r"\s+", " ", str(s["narration"])).strip()[:220],
             "setting": s.get("setting") if s.get("setting") in V.SETTINGS else "street",
             "shot": s.get("shot") if s.get("shot") in ("wide", "medium", "closeup", "low", "overhead", "two_shot") else "medium",
@@ -155,13 +182,40 @@ def clean(story):
     title = re.sub(r"#\w+", "", str(story.get("title", ""))).strip()[:70] or rule[:60]
     return {"rule": rule, "title": title, "description": str(story.get("description", ""))[:300],
             "mood": story.get("mood") if story.get("mood") in ("funny", "emotional", "eerie", "wholesome") else "emotional",
-            "characters": chars, "scenes": scenes}
+            "ending": str(story.get("ending", ""))[:300], "characters": chars, "scenes": scenes}
 
 
 def valid(story):
     n_words = sum(len(s["narration"].split()) for s in story["scenes"])
     return (story["rule"].lower().startswith("in this world") and len(story["characters"]) >= 1
             and 6 <= len(story["scenes"]) <= 14 and 70 <= n_words <= 190)
+
+
+MOVES = ("push_in", "pull_out", "pan_left", "pan_right", "tilt_up", "tilt_down", "punch", "shake")
+BAD_ENDINGS = ("to be continued", "part 2", "what will", "what happens next", "find out", "stay tuned", "?")
+
+
+def ending_ok(key, story):
+    """Two checks that the story really ends: a quick text rule, then Gemini acting as a strict editor."""
+    last = story["scenes"][-1]["narration"].strip().lower() if story["scenes"] else ""
+    if not last or any(b in last for b in BAD_ENDINGS):
+        return False, "last line is a cliffhanger or question"
+    text = "\n".join(f"{i + 1}. {s['narration']}" for i, s in enumerate(story["scenes"]))
+    ask = f"""You are a strict story editor for 50-second YouTube Shorts. Read this story:
+{text}
+
+Answer ONLY JSON {{"complete": true/false, "score": 1-10, "reason": "short"}}.
+complete = true only if: the main problem from the start is clearly resolved, the twist makes sense with the rule,
+the last line clearly closes the story (no cliffhanger, no open question, nothing left hanging), and a viewer would
+feel satisfied. score = how gripping and satisfying the whole story is."""
+    try:
+        r = json.loads(call_gemini(key, ask, 0.2))
+        if isinstance(r, list):
+            r = r[0] if r else {}
+        return bool(r.get("complete")) and int(r.get("score", 0)) >= 7, str(r.get("reason", ""))
+    except Exception as e:  # if the editor check itself fails, trust the text rule above
+        print("ending check unavailable:", e, flush=True)
+        return True, "editor check skipped"
 
 
 def main():
@@ -171,7 +225,7 @@ def main():
     past = [s.get("rule", "") for s in state.get("stories", [])]
     guidance = state.get("guidance", "")
     last_err = None
-    for attempt in range(4):
+    for attempt in range(6):
         seed = random.choice(SEEDS)
         try:
             raw = json.loads(call_gemini(key, prompt(past, seed, guidance), 0.95))
@@ -189,6 +243,10 @@ def main():
             continue
         if not valid(story):
             print("story didn't fit the format; trying again", flush=True)
+            continue
+        good, why = ending_ok(key, story)
+        if not good and attempt < 5:
+            print("story has no proper ending (" + why + "); trying again", flush=True)
             continue
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(story, indent=2, ensure_ascii=False))

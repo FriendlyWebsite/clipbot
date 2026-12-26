@@ -92,6 +92,26 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     Path(path).write_text(head + "\n".join(lines) + "\n", encoding="utf-8")
 
 
+def render_3d(story, timings, story_path, vdir, out, fast, py):
+    fdir = out / "frames"
+    run([py, HERE / "animate.py", story_path, vdir / "timings.json", fdir] + (["--fast"] if fast else []))
+    segs = []
+    for i, sc in enumerate(timings["scenes"]):
+        d = fdir / f"scene_{i:02d}"
+        dur = sc["duration"] if not fast else min(sc["duration"], 0.5)
+        flash = story["scenes"][i].get("effect") == "flash"
+        vf = (f"[0]scale={W}:{H}[bg];[1]scale={W}:{H}:flags=lanczos[fg];[bg][fg]overlay=shortest=1,format=yuv420p"
+              + (",fade=t=in:st=0:d=0.35:color=white" if flash else ""))
+        seg = out / f"seg_{i:02d}.mp4"
+        run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-framerate", FPS, "-i", d / "sky.png",
+             "-framerate", FPS, "-i", d / "frame_%04d.png", "-filter_complex", vf, "-t", f"{dur:.3f}",
+             "-r", FPS, "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", seg])
+        segs.append(seg)
+    (out / "segs.txt").write_text("".join(f"file '{s.name}'\n" for s in segs))
+    run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", out / "segs.txt", "-c", "copy",
+         out / "video.mp4"])
+
+
 def main():
     out = Path(sys.argv[1])
     fast = "--fast" in sys.argv
@@ -112,27 +132,25 @@ def main():
     timings = json.loads((vdir / "timings.json").read_text())
     t = step("voice", t)
 
-    fdir = out / "frames"
-    run([py, HERE / "animate.py", story_path, vdir / "timings.json", fdir] + (["--fast"] if fast else []))
-    t = step("animation", t)
-
-    # video segments: sky gradient + transparent frames (+ white flash where asked)
-    segs = []
-    for i, sc in enumerate(timings["scenes"]):
-        d = fdir / f"scene_{i:02d}"
-        dur = sc["duration"] if not fast else min(sc["duration"], 0.5)
-        flash = story["scenes"][i].get("effect") == "flash" or i == len(timings["scenes"]) - 1 and False
-        vf = (f"[0]scale={W}:{H}[bg];[1]scale={W}:{H}:flags=lanczos[fg];[bg][fg]overlay=shortest=1,format=yuv420p"
-              + (",fade=t=in:st=0:d=0.35:color=white" if flash else ""))
-        seg = out / f"seg_{i:02d}.mp4"
-        run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-framerate", FPS, "-i", d / "sky.png",
-             "-framerate", FPS, "-i", d / "frame_%04d.png", "-filter_complex", vf, "-t", f"{dur:.3f}",
-             "-r", FPS, "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", seg])
-        segs.append(seg)
-    (out / "segs.txt").write_text("".join(f"file '{s.name}'\n" for s in segs))
-    run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", out / "segs.txt", "-c", "copy",
-         out / "video.mp4"])
-    total = sum(sc["duration"] for sc in timings["scenes"]) if not fast else 0.5 * len(segs)
+    # pictures: AI-drawn shots with camera motion; the built-in 3D animator is the backup
+    pictures_ok = False
+    if os.environ.get("CF_ACCOUNT_ID") or "--pictures" in sys.argv:
+        try:
+            run([py, HERE / "draw.py", story_path, out / "pictures"])
+            t = step("pictures", t)
+            run([py, HERE / "motion.py", story_path, vdir / "timings.json", out / "pictures", out / "video.mp4"]
+                + (["--fast"] if fast else []))
+            pictures_ok = True
+            t = step("motion", t)
+        except Exception as e:
+            print("AI pictures failed, using the 3D animator instead:", e, flush=True)
+    if not pictures_ok:
+        render_3d(story, timings, story_path, vdir, out, fast, py)
+        t = step("animation", t)
+    (out / "style.txt").write_text("pictures" if pictures_ok else "3d")
+    n_sc = len(timings["scenes"])
+    total = (sum(sc["duration"] for sc in timings["scenes"]) if not fast else
+             sum(min(sc["duration"], 1.5 if pictures_ok else 0.5) for sc in timings["scenes"]))
     t = step("video", t)
 
     # narration track with each scene's line padded to the scene length
