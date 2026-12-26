@@ -132,8 +132,119 @@ def vignette(W, H):
     return cv2.merge([(v * 255).astype(np.uint8)] * 3)
 
 
+def shadow_sprite():
+    m = np.zeros((120, 400), np.float32)
+    cv2.ellipse(m, (200, 60), (170, 38), 0, 0, 360, 1.0, -1, cv2.LINE_AA)
+    return cv2.GaussianBlur(m, (0, 0), 14)
+
+
+def cover(img, W, H):
+    h, w = img.shape[:2]
+    k = max(W / w, H / h)
+    img = cv2.resize(img, (int(w * k + 0.5), int(h * k + 0.5)), interpolation=cv2.INTER_LANCZOS4)
+    y, x = (img.shape[0] - H) // 2, (img.shape[1] - W) // 2
+    return np.ascontiguousarray(img[y:y + H, x:x + W])
+
+
+def main_overlay(story, timings, pdir, odir, out, fast):
+    """Animated 3D characters (transparent frames) composited onto AI-drawn backgrounds."""
+    W, H = (540, 960) if fast else (1080, 1920)
+    plan = {s["scene"]: s for s in json.loads((pdir / "shots.json").read_text())["shots"]}
+    rnd = random.Random(11)
+    vig = vignette(W, H)
+    night = np.array([min(255, int(i * 0.55)) for i in range(256)], np.uint8)
+    sprite = shadow_sprite()
+    jit = [(rnd.uniform(-1, 1), rnd.uniform(-1, 1)) for _ in range(500)]
+    bgs = {}
+    ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
+                           "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast",
+                           "-crf", "18", "-pix_fmt", "yuv420p", str(out)], stdin=subprocess.PIPE)
+    t_total, f_done, prev = 0.0, 0, None
+    n_sc = len(story["scenes"])
+    for i, sc in enumerate(story["scenes"]):
+        dur = timings["scenes"][i]["duration"] if not fast else min(timings["scenes"][i]["duration"], 0.5)
+        t_total += dur
+        n = int(round(t_total * FPS)) - f_done
+        f_done += n
+        name = (plan.get(i) or plan[min(plan, key=lambda k: abs(k - i))])["file"]
+        if name not in bgs:
+            img = cv2.cvtColor(cv2.imread(str(pdir / name), cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB)
+            bgs[name] = cover(img, W, H)
+        bg = bgs[name]
+        sd = odir / f"scene_{i:02d}"
+        frames = sorted(sd.glob("frame_*.png"))
+        feet = json.loads((sd / "feet.json").read_text()) if (sd / "feet.json").exists() else []
+        effect = sc.get("effect", "none")
+        parts = Particles(effect, W, H, rnd) if effect in Particles.COLORS else None
+        twist = i == n_sc - 2
+        last = i == n_sc - 1
+        for f in range(n):
+            u = f / max(1, n - 1)
+            sec = f / FPS
+            img = bg.copy()
+            row = feet[min(f, len(feet) - 1)] if feet else []
+            for fx, fy, rw, lift in row:  # soft ground shadow under each character
+                hw = max(6, int(rw * W * 0.95 * (1 - min(0.6, lift * 0.25))))
+                hh = max(3, int(hw * 0.28))
+                x0, y0 = int(fx * W) - hw, int(fy * H) - hh
+                if x0 >= W or y0 >= H or x0 + 2 * hw <= 0 or y0 + 2 * hh <= 0:
+                    continue
+                m = cv2.resize(sprite, (2 * hw, 2 * hh))
+                xa, ya = max(0, x0), max(0, y0)
+                xb, yb = min(W, x0 + 2 * hw), min(H, y0 + 2 * hh)
+                mm = m[ya - y0:yb - y0, xa - x0:xb - x0, None] * (0.5 * (1 - min(0.7, lift * 0.3)))
+                roi = img[ya:yb, xa:xb].astype(np.float32)
+                img[ya:yb, xa:xb] = (roi * (1 - mm)).astype(np.uint8)
+            if frames:
+                fg = cv2.imread(str(frames[min(f, len(frames) - 1)]), cv2.IMREAD_UNCHANGED)
+                if fg.shape[1] != W:
+                    fg = cv2.resize(fg, (W, H), interpolation=cv2.INTER_LINEAR)
+                a = fg[:, :, 3:4].astype(np.float32) / 255
+                rgb = cv2.cvtColor(fg[:, :, :3], cv2.COLOR_BGR2RGB).astype(np.float32)
+                img = (img.astype(np.float32) * (1 - a) + rgb * a).astype(np.uint8)
+            # camera: gentle push, punch on the twist, pull back on the ending, shake for shocks
+            if twist:
+                z = 1.0 + 0.12 * ease_out(min(1.0, u / 0.12)) + 0.02 * u
+                shake = 9 * max(0.0, 1 - sec / 0.6)
+            elif last:
+                z = 1.08 - 0.08 * ease(u)
+                shake = 0
+            else:
+                z = 1.0 + (0.07 if i % 2 == 0 else 0.05) * ease(u)
+                shake = 0
+            if effect == "shake":
+                shake = max(shake, 8)
+            z *= 1 + 0.004 * math.sin(sec * 2 * math.pi * 0.45)
+            jx, jy = jit[int(sec * FPS / 2) % len(jit)] if shake else (0, 0)
+            cx, cy = W / 2 + jx * shake, H * 0.55 + jy * shake
+            M = np.float32([[z, 0, cx - z * cx], [0, z, cy - z * cy]])
+            img = cv2.warpAffine(img, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+            if effect == "night" and sc.get("setting") != "city_night":
+                img = cv2.LUT(img, night)
+                img[:, :, 2] = cv2.add(img[:, :, 2], 18)
+            if parts:
+                parts.draw(img, 1 / FPS)
+            img = cv2.multiply(img, vig, scale=1 / 255)
+            if f < 5 and prev is not None and i > 0:
+                img = cv2.addWeighted(prev, 1 - (f + 1) / 6, img, (f + 1) / 6, 0)
+            if effect == "flash" and f < 8:
+                img = cv2.addWeighted(img, f / 8, np.full_like(img, 255), 1 - f / 8, 0)
+            if last and f >= n - 12:
+                img = cv2.addWeighted(img, (n - f) / 12, np.zeros_like(img), 1 - (n - f) / 12, 0)
+            ff.stdin.write(img.tobytes())
+            prev = img
+        print(f"scene {i}: {n} frames composited", flush=True)
+    ff.stdin.close()
+    if ff.wait() != 0:
+        raise SystemExit("video encoding failed")
+
+
 def main():
     story = json.loads(Path(sys.argv[1]).read_text())
+    if "--overlay" in sys.argv:
+        k = sys.argv.index("--overlay")
+        return main_overlay(story, json.loads(Path(sys.argv[2]).read_text()), Path(sys.argv[3]),
+                            Path(sys.argv[k + 1]), Path(sys.argv[4]), "--fast" in sys.argv)
     timings = json.loads(Path(sys.argv[2]).read_text())
     pdir = Path(sys.argv[3])
     out = Path(sys.argv[4])

@@ -132,22 +132,35 @@ def main():
     timings = json.loads((vdir / "timings.json").read_text())
     t = step("voice", t)
 
-    # pictures: AI-drawn shots with camera motion; the built-in 3D animator is the backup
-    pictures_ok = False
+    # style "anim" (default): animated 3D characters on AI-drawn backgrounds
+    # style "pictures": AI-drawn shots with camera moves; the full 3D sets are always the last backup
+    style = os.environ.get("STORY_STYLE", "anim")
+    made = None
     if os.environ.get("CF_ACCOUNT_ID") or "--pictures" in sys.argv:
         try:
-            run([py, HERE / "draw.py", story_path, out / "pictures"])
-            t = step("pictures", t)
-            run([py, HERE / "motion.py", story_path, vdir / "timings.json", out / "pictures", out / "video.mp4"]
-                + (["--fast"] if fast else []))
-            pictures_ok = True
-            t = step("motion", t)
+            if style == "pictures":
+                run([py, HERE / "draw.py", story_path, out / "pictures"])
+                t = step("pictures", t)
+                run([py, HERE / "motion.py", story_path, vdir / "timings.json", out / "pictures", out / "video.mp4"]
+                    + (["--fast"] if fast else []))
+            else:
+                run([py, HERE / "draw.py", story_path, out / "pictures", "--backgrounds"])
+                t = step("backgrounds", t)
+                run([py, HERE / "animate.py", story_path, vdir / "timings.json", out / "frames", "--overlay"]
+                    + (["--fast"] if fast else []))
+                t = step("animation", t)
+                run([py, HERE / "motion.py", story_path, vdir / "timings.json", out / "pictures", out / "video.mp4",
+                     "--overlay", out / "frames"] + (["--fast"] if fast else []))
+            made = style
+            t = step("compose", t)
         except Exception as e:
-            print("AI pictures failed, using the 3D animator instead:", e, flush=True)
-    if not pictures_ok:
+            print("AI backgrounds/pictures failed, using the full 3D sets instead:", e, flush=True)
+    if not made:
         render_3d(story, timings, story_path, vdir, out, fast, py)
+        made = "3d"
         t = step("animation", t)
-    (out / "style.txt").write_text("pictures" if pictures_ok else "3d")
+    pictures_ok = made == "pictures"
+    (out / "style.txt").write_text(made)
     n_sc = len(timings["scenes"])
     total = (sum(sc["duration"] for sc in timings["scenes"]) if not fast else
              sum(min(sc["duration"], 1.5 if pictures_ok else 0.5) for sc in timings["scenes"]))

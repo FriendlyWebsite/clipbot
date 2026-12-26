@@ -304,7 +304,8 @@ def main():
         if not good and attempt < 5:
             print("story has no proper ending (" + why + "); trying again", flush=True)
             continue
-        story = plan_shots(key, story)
+        if os.environ.get("STORY_STYLE") == "pictures":
+            story = plan_shots(key, story)
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(story, indent=2, ensure_ascii=False))
         print("rule:", story["rule"], "|", len(story["scenes"]), "scenes", flush=True)

@@ -98,8 +98,76 @@ def char_desc(c):
     return c.get("look") or f"{c['name']}, {c.get('hair_style', 'short')} hair, colored shirt {c['shirt']}{acc}"
 
 
+BG_STYLE = ("Roblox game world environment, polished 3D render, vibrant saturated colors, soft cinematic lighting, "
+            "highly detailed, empty scene with NO people and NO characters, eye-level camera at standing height, "
+            "horizon near the middle, clear open floor in the lower half where characters can stand, vertical 9:16, "
+            "no text, no watermark")
+PLACES = {
+    "street": "a sunny suburban street with colorful blocky houses, sidewalk and road",
+    "house": "a cozy living room with a sofa, TV and warm lamps",
+    "school": "a bright school hallway with lockers and windows",
+    "classroom": "a school classroom with desks and a chalkboard",
+    "park": "a green park with trees, a path and benches",
+    "shop": "a small colorful shop interior with shelves and a counter",
+    "bedroom": "a kid's bedroom with a bed, posters and toys",
+    "hospital": "a clean hospital room with a bed and soft light",
+    "city_night": "a city street at night with glowing windows and street lamps",
+    "baseplate": "a classic green studded baseplate world with a few simple blocks and blue sky",
+    "beach": "a sunny beach with sand, sea and a red umbrella",
+    "office": "a modern office with desks, computers and big windows",
+    "castle": "a grand castle courtyard with stone towers and flags",
+    "space": "the surface of a small planet in outer space with stars and a big moon",
+    "forest": "a magical forest with tall trees and soft light rays",
+    "kitchen": "a bright home kitchen with a table, fridge and counters",
+}
+
+
+def backgrounds(story, out):
+    """One empty AI-drawn location per (setting, time of day); scenes in the same place share it."""
+    seed = abs(hash(story.get("rule", ""))) % 100000
+    mood = {"funny": "cheerful", "wholesome": "warm and soft", "emotional": "gentle, slightly moody",
+            "eerie": "mysterious, slightly dark"}.get(story.get("mood"), "cheerful")
+    plates, shots, used, failed = {}, [], {"cloudflare": 0, "pollinations": 0}, 0
+    for i, sc in enumerate(story["scenes"]):
+        night = sc.get("effect") == "night" or sc.get("setting") == "city_night"
+        key = (sc.get("setting", "street"), night)
+        if key not in plates:
+            p = out / f"bg_{len(plates):02d}.png"
+            if not p.exists():
+                place = PLACES.get(key[0], PLACES["street"])
+                prompt = f"{BG_STYLE}. {place}{', at night' if night else ''}. Mood: {mood}."
+                try:
+                    img, src = make(prompt, W, H, seed=seed + len(plates))
+                    img.save(p)
+                    used[src] += 1
+                except Exception as e:
+                    failed += 1
+                    print(f"background for {key} failed: {e}", flush=True)
+                    p = None
+            plates[key] = p
+        p = plates[key]
+        if p is not None:
+            shots.append({"scene": i, "n": 0, "file": p.name, "move": "push_in"})
+        print(f"scene {i}: background {p.name if p else 'MISSING'}", flush=True)
+    (out / "shots.json").write_text(json.dumps({"shots": shots, "providers": used, "failed": failed}, indent=2))
+    if not shots or failed > len(plates) / 2:
+        raise SystemExit("too many backgrounds failed")
+    if len({s["scene"] for s in shots}) < len(story["scenes"]):  # fill gaps with the nearest background
+        have = {s["scene"]: s for s in shots}
+        for i in range(len(story["scenes"])):
+            if i not in have:
+                near = min(have, key=lambda k: abs(k - i))
+                shots.append(dict(have[near], scene=i))
+        (out / "shots.json").write_text(json.dumps({"shots": sorted(shots, key=lambda s: s["scene"]),
+                                                    "providers": used, "failed": failed}, indent=2))
+
+
 def main():
     story = json.loads(Path(sys.argv[1]).read_text())
+    if "--backgrounds" in sys.argv:
+        out = Path(sys.argv[2])
+        out.mkdir(parents=True, exist_ok=True)
+        return backgrounds(story, out)
     out = Path(sys.argv[2])
     out.mkdir(parents=True, exist_ok=True)
     seed = abs(hash(story.get("rule", ""))) % 100000

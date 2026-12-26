@@ -148,8 +148,8 @@ def plane_with_texture(name, path, w, h, loc, parent=None, rot=(math.pi / 2, 0, 
 
 
 # ---------------------------------------------------------------- faces
-def face_texture(emotion, skin):
-    path = TEX / f"face_{emotion}_{skin.lstrip('#')}.png"
+def face_texture(emotion, skin, variant=""):
+    path = TEX / f"face_{emotion}_{variant}_{skin.lstrip('#')}.png"
     if path.exists():
         return path
     S = 256
@@ -159,7 +159,10 @@ def face_texture(emotion, skin):
     k = (25, 25, 25)
     e = emotion
     ey = 105
-    if e in ("sleeping",):
+    if variant == "blink" and e not in ("sleeping",):
+        d.line((70, ey, 104, ey + 2), fill=k, width=8)
+        d.line((152, ey + 2, 186, ey), fill=k, width=8)
+    elif e in ("sleeping",):
         d.line((70, ey, 105, ey), fill=k, width=8)
         d.line((151, ey, 186, ey), fill=k, width=8)
     elif e in ("laughing", "happy") and e == "laughing":
@@ -178,8 +181,10 @@ def face_texture(emotion, skin):
         d.rectangle((68, ey - 4, 104, ey + 10), fill=k)
         d.rectangle((152, ey - 4, 188, ey + 10), fill=k)
     else:
-        d.ellipse((76, ey - 16, 96, ey + 16), fill=k)
-        d.ellipse((160, ey - 16, 180, ey + 16), fill=k)
+        d.ellipse((72, ey - 20, 98, ey + 20), fill=k)
+        d.ellipse((158, ey - 20, 184, ey + 20), fill=k)
+        d.ellipse((78, ey - 13, 87, ey - 4), fill=(255, 255, 255))
+        d.ellipse((164, ey - 13, 173, ey - 4), fill=(255, 255, 255))
     # brows
     if e in ("angry", "evil"):
         d.line((64, ey - 40, 104, ey - 24), fill=k, width=9)
@@ -189,7 +194,11 @@ def face_texture(emotion, skin):
         d.line((192, ey - 26, 152, ey - 40), fill=k, width=8)
     # mouth
     my = 175
-    if e in ("happy", "love"):
+    if variant == "talk":
+        wide = 34 if e in ("happy", "laughing", "love", "shocked", "scared") else 26
+        d.ellipse((128 - wide, my - 18, 128 + wide, my + 26), fill=k)
+        d.ellipse((128 - wide + 10, my + 6, 128 + wide - 10, my + 24), fill=(200, 60, 70))
+    elif e in ("happy", "love"):
         d.chord((80, my - 40, 176, my + 30), 0, 180, fill=k)
         d.chord((96, my - 6, 160, my + 26), 0, 180, fill=(200, 60, 70))
     elif e == "laughing":
@@ -252,8 +261,11 @@ class Character:
         self.neck = empty(f"{self.id}_neck", (0, 0, 4), self.torso)
         hd = box(f"{self.id}_head", (1.25, 1.25, 1.2), (0, 0, 4.62), skin, self.neck, 0.12)
         self.head = hd
-        ft = face_texture(emotion if emotion in EMOTIONS else "neutral", skin)
-        plane_with_texture(f"{self.id}_face", ft, 1.12, 1.08, (0, -0.64, 4.62), self.neck)
+        emo = emotion if emotion in EMOTIONS else "neutral"
+        self.faces = {}
+        for v in ("", "blink", "talk"):
+            ft = face_texture(emo, skin, v)
+            self.faces[v] = plane_with_texture(f"{self.id}_face{v}", ft, 1.12, 1.08, (0, -0.64, 4.62), self.neck)
         # hair
         if style == "short":
             box(f"{self.id}_hair", (1.32, 1.32, 0.42), (0, 0.02, 5.18), hair, self.neck, 0.08)
@@ -288,6 +300,7 @@ class Character:
                 c = bpy.context.object
                 c.data.materials.append(mat("#b91c1c"))
                 set_parent(c, self.neck)
+        self.neck.scale = (1.22, 1.22, 1.22)  # cartoon proportions: bigger head
         self.root.scale = (self.scale,) * 3
 
     def place(self, x, y=0.0, facing=0.0):
@@ -312,7 +325,7 @@ def angle_of(facing):
 def animate(ch, action, n, x0, x1, facing, partner_dx=0.0):
     """Keyframe one action over n frames. x0 -> x1 is the walk path along x."""
     k = ch.key
-    step = 2
+    step = 1
     for f in range(1, n + 2, step):
         t = (f - 1) / FPS
         u = (f - 1) / max(1, n)
@@ -614,11 +627,11 @@ def prop(p, actors, n):
     objs = []
     for i in range(count):
         if target:
-            par, base = None, (0, 0, 1.0 + i * 0.75)   # built at the origin, then stuck to the head below
+            par, base = None, (0, 0, 1.0 + i * 0.62)   # built at the origin, then stuck to the head below
         else:
             par, base = None, (pos + (i - (count - 1) / 2) * 1.6, -1.0, 0)
         if t == "brick":
-            objs.append(box("brick", (1.1, 0.6, 0.6), (base[0], base[1], base[2] + 0.3 + (0.62 if target else 0)),
+            objs.append(box("brick", (1.1, 0.6, 0.6), (base[0], base[1], base[2] + 0.3 + (0.23 if target else 0)),
                             "#b91c1c", par, 0.03))
         elif t in ("egg", "golden_egg"):
             objs.append(sphere("egg", 0.55, (base[0], base[1], base[2] + 0.7), "#f5c518" if "golden" in t else "#fafafa",
@@ -727,8 +740,32 @@ def particles(kind, n):
                 kp.interpolation = "LINEAR"
 
 
+def face_anim(ch, n, talking, words, seed):
+    """Blink every few seconds; flap the mouth on each spoken word when the character is talking."""
+    rnd = random.Random(seed)
+    blink_at = set()
+    t = rnd.uniform(0.4, 1.6)
+    while t * FPS < n:
+        for k in range(3):
+            blink_at.add(int(t * FPS) + 1 + k)
+        t += rnd.uniform(2.2, 4.2)
+    prev = None
+    for f in range(1, n + 1):
+        sec = (f - 1) / FPS
+        state = ""
+        if talking and any(w["start"] - 0.03 <= sec <= w["end"] for w in words):
+            state = "talk" if int(sec * 9) % 2 == 0 else ""
+        if f in blink_at and state != "talk":
+            state = "blink"
+        if state != prev or f == 1:
+            for v, plane in ch.faces.items():
+                plane.hide_render = (v != state)
+                plane.keyframe_insert("hide_render", frame=f)
+            prev = state
+
+
 # ---------------------------------------------------------------- camera
-def camera(shot, focus_x, n, effect):
+def camera(shot, focus_x, n, effect, overlay=False):
     sc = bpy.context.scene
     cd = bpy.data.cameras.new("cam")
     cd.lens = 32
@@ -739,6 +776,9 @@ def camera(shot, focus_x, n, effect):
         "wide": (17, 6, 3.0, 26), "medium": (11, 4.2, 3.2, 30), "closeup": (6.0, 4.6, 4.6, 35),
         "low": (10, 1.2, 4.0, 26), "overhead": (9, 20, 1.0, 24), "two_shot": (13, 4.5, 3.2, 28),
     }
+    if overlay:  # eye level so the characters sit naturally in an AI-drawn background
+        presets = {"wide": (17, 3.4, 3.4, 30), "medium": (12, 3.4, 3.4, 32), "closeup": (7.0, 4.3, 4.3, 38),
+                   "low": (11, 1.6, 3.6, 30), "overhead": (12, 3.4, 3.4, 32), "two_shot": (14, 3.4, 3.4, 30)}
     dist, hgt, lz, lens = presets.get(shot, presets["medium"])
     cd.lens = lens
     target = empty("target", (focus_x, 0, lz))
@@ -746,11 +786,11 @@ def camera(shot, focus_x, n, effect):
     con.target = target
     con.track_axis = "TRACK_NEGATIVE_Z"
     con.up_axis = "UP_Y"
-    push = 0.88 if effect != "zoom" else 0.6
+    push = 1.0 if overlay else (0.88 if effect != "zoom" else 0.6)
     for f, dd in ((1, 1.0), (n, push)):
         cam.location = (focus_x * 0.6, -dist * dd, hgt * (0.95 + 0.05 * dd))
         cam.keyframe_insert("location", frame=f)
-    if effect == "shake":
+    if effect == "shake" and not overlay:
         rnd = random.Random(3)
         for f in range(1, n + 1, 2):
             target.location = (focus_x + rnd.uniform(-0.25, 0.25), rnd.uniform(-0.2, 0.2), lz + rnd.uniform(-0.2, 0.2))
@@ -777,7 +817,7 @@ def hex2rgb8(h):
 
 
 # ---------------------------------------------------------------- scene
-def render_scene(i, scene, chars, duration, out_dir, fast=False):
+def render_scene(i, scene, chars, duration, out_dir, fast=False, overlay=False, words=()):
     global _MATS
     bpy.ops.wm.read_factory_settings(use_empty=True)
     _MATS = {}
@@ -790,12 +830,23 @@ def render_scene(i, scene, chars, duration, out_dir, fast=False):
     sh.light = "STUDIO"
     sh.color_type = "TEXTURE"
     sh.show_shadows = True
-    sh.shadow_intensity = 0.35
     sh.show_cavity = True
     sh.cavity_type = "WORLD"
-    sc.display.light_direction = (0.45, -0.55, 0.7)
+    sc.display.light_direction = (0.35, -0.75, 0.6)
+    sh.show_specular_highlight = True
+    sh.show_object_outline = True
+    sh.object_outline_color = (0.04, 0.04, 0.06)
+    sh.cavity_ridge_factor, sh.cavity_valley_factor = 1.2, 1.0
+    sh.shadow_intensity = 0.5
+    try:
+        sh.studio_light = "basic.sl"
+    except Exception:
+        pass
     sc.view_settings.view_transform = "Standard"
-    sc.view_settings.look = "None"
+    try:
+        sc.view_settings.look = "Medium High Contrast"
+    except Exception:
+        sc.view_settings.look = "None"
     sc.render.film_transparent = True
     scale = 0.5 if fast else 1.0
     sc.render.resolution_x, sc.render.resolution_y = int(W * scale), int(H * scale)
@@ -806,7 +857,7 @@ def render_scene(i, scene, chars, duration, out_dir, fast=False):
         sc.display.render_aa = "8" if not fast else "FXAA"
 
     setting = scene.get("setting") if scene.get("setting") in SETTINGS else "street"
-    top, bottom = build_set(setting)
+    top, bottom = ("#000000", "#000000") if overlay else build_set(setting)
     actors = {}
     acts = [a for a in scene.get("actors", []) if a.get("id") in chars][:4]
     xs = {"left": -2.3, "center": 0.0, "right": 2.3, "far_left": -4.4, "far_right": 4.4}
@@ -833,6 +884,8 @@ def render_scene(i, scene, chars, duration, out_dir, fast=False):
         if action == "hug" and len(acts) > 1:
             partner_dx = -x0 * 0.75
         animate(ch, action, n, x0, x1, facing_a, partner_dx)
+        talking = action == "talk"
+        face_anim(ch, n, talking, list(words), i * 31 + j)
         actors[a["id"]] = ch
     for p in scene.get("props", [])[:4]:
         try:
@@ -840,7 +893,7 @@ def render_scene(i, scene, chars, duration, out_dir, fast=False):
         except Exception as e:
             print("prop failed:", p, e)
     effect = scene.get("effect", "none")
-    if effect in ("rain", "snow", "confetti", "sparkle", "smoke", "money"):
+    if effect in ("rain", "snow", "confetti", "sparkle", "smoke", "money") and not overlay:
         particles(effect, n)
     if effect == "night" and setting not in ("city_night", "space"):
         top, bottom = "#0b1026", "#2b3a67"
@@ -854,11 +907,27 @@ def render_scene(i, scene, chars, duration, out_dir, fast=False):
         spread = max(group_x) - min(group_x)
         if spread > 3 and shot in ("closeup", "medium"):
             shot = "two_shot"
-    camera(shot, fx, n, effect)
+    cam = camera(shot, fx, n, effect, overlay)
 
     d = Path(out_dir) / f"scene_{i:02d}"
     d.mkdir(parents=True, exist_ok=True)
-    sky_image(top, bottom, d / "sky.png")
+    if not overlay:
+        sky_image(top, bottom, d / "sky.png")
+    else:  # where each character's feet are on screen, frame by frame (for ground shadows)
+        from bpy_extras.object_utils import world_to_camera_view
+        import mathutils
+        feet = []
+        for f in range(1, n + 1):
+            sc.frame_set(f)
+            row = []
+            for ch in actors.values():
+                p = ch.root.matrix_world.translation
+                a = world_to_camera_view(sc, cam, mathutils.Vector((p.x, p.y, 0.0)))
+                b = world_to_camera_view(sc, cam, mathutils.Vector((p.x + 1.3 * ch.root.scale.x, p.y, 0.0)))
+                lift = max(0.0, ch.body.location.z)
+                row.append([round(a.x, 4), round(1 - a.y, 4), round(abs(b.x - a.x), 4), round(lift, 3)])
+            feet.append(row)
+        (d / "feet.json").write_text(json.dumps(feet))
     sc.render.filepath = str(d / "frame_")
     bpy.ops.render.render(animation=True)
     return n
@@ -869,6 +938,7 @@ def main():
     timings = json.loads(Path(sys.argv[2]).read_text())
     out = Path(sys.argv[3])
     fast = "--fast" in sys.argv
+    overlay = "--overlay" in sys.argv
     only = None
     for a in sys.argv:
         if a.startswith("--only="):
@@ -880,7 +950,8 @@ def main():
         dur = timings["scenes"][i]["duration"]
         if fast:
             dur = min(dur, 0.5)
-        n = render_scene(i, scene, chars, dur, out, fast)
+        words = timings["scenes"][i].get("words", [])
+        n = render_scene(i, scene, chars, dur, out, fast, overlay, words)
         print(f"scene {i}: {n} frames", flush=True)
 
 
