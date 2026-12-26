@@ -1,7 +1,7 @@
 {
   "last_review": "2026-12-26T11:13:35.580564+00:00",
   "moment_guidance": "One absurd or surprising event a stranger gets in one second (like rolling off the map for a full minute, a genuine shocked reaction, a ridiculous fail). Avoid routine achievements like ordinary holes in one.",
-  "title_guidance": "Say plainly what happens with one specific detail in CAPS and one fitting emoji at the end, e.g. 'Sypher Rolled Off the Map for a FULL MINUTE \ud83d\ude02'. No vague hype words.",
+  "title_guidance": "Say plainly what happens with one specific detail in CAPS and one fitting emoji at the end, e.g. 'Sypher Rolled Off the Map for a FULL MINUTE 😂'. No vague hype words.",
   "hook_guidance": "State the absurd premise so viewers stay for the payoff, e.g. 'HE'S BEEN ROLLING FOR 60 SECONDS'.",
   "skipped": [],
   "pinned_slots": [
@@ -16,5 +16,7 @@
   "last_refill": {
     "time": "2026-12-19T10:15:28.071795+00:00",
     "queue_total": 36
-  }
+  },
+  "pause_until": "2099-01-01T00:00:00+00:00",
+  "pause_reason": "Owner switched to story videos; Fortnite clips stopped."
 }
