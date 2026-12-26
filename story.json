@@ -1,0 +1,499 @@
+{
+  "rule": "In this world, your voice volume is displayed above your head, and every word you speak drains it forever.",
+  "title": "In This World, Your Voice Is Limited 🗣️",
+  "description": "What would you say if you only had 10 words left in your life? Comment your last word below!",
+  "mood": "wholesome",
+  "ending": "Leo spends his very last word to comfort his crying sister, causing his voice meter to instantly refill to 100% because selfless words never drain.",
+  "characters": [
+    {
+      "id": "leo",
+      "name": "Leo",
+      "skin": "#e0a899",
+      "shirt": "#2e5b88",
+      "pants": "#1a1a1a",
+      "hair": "#4a2e1d",
+      "hair_style": "spiky",
+      "accessory": null,
+      "look": "boy avatar, messy brown spiky hair, blue hoodie, black pants, white sneakers",
+      "size": 1.0
+    },
+    {
+      "id": "mia",
+      "name": "Mia",
+      "skin": "#f1c27d",
+      "shirt": "#ff9ebb",
+      "pants": "#5c85d6",
+      "hair": "#f3e5ab",
+      "hair_style": "bun",
+      "accessory": null,
+      "look": "young girl avatar, blonde hair bun, pink sweater, blue jeans, red shoes",
+      "size": 0.8
+    }
+  ],
+  "scenes": [
+    {
+      "shots": [
+        {
+          "image": "Wide shot of a vibrant Roblox street where Leo stands with a glowing digital text 'VOICE: 10%' floating over his head, looking curious in daylight.",
+          "who": [
+            "leo"
+          ],
+          "move": "pull_out"
+        },
+        {
+          "image": "Close-up of Leo's calm face as the glowing 'VOICE: 10%' overhead label hums with soft light.",
+          "who": [
+            "leo"
+          ],
+          "move": "push_in"
+        }
+      ],
+      "narration": "In this world, your voice volume is displayed above your head, and every word you speak drains it forever.",
+      "setting": "street",
+      "shot": "wide",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "idle",
+          "emotion": "neutral",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [
+        {
+          "type": "label_above",
+          "on": "leo",
+          "pos": "center",
+          "count": 1,
+          "label": "VOICE: 10%"
+        }
+      ],
+      "effect": "none"
+    },
+    {
+      "shots": [
+        {
+          "image": "Medium shot of Leo in a quiet Roblox classroom looking worried while touching his chin thoughtfully, 'VOICE: 10%' hovering above.",
+          "who": [
+            "leo"
+          ],
+          "move": "pan_left"
+        },
+        {
+          "image": "Close-up shot of Leo's anxious face showing concern about his dwindling voice meter.",
+          "who": [
+            "leo"
+          ],
+          "move": "push_in"
+        }
+      ],
+      "narration": "Leo only had ten percent left because he spent his childhood babbling constantly.",
+      "setting": "classroom",
+      "shot": "medium",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "think",
+          "emotion": "worried",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [
+        {
+          "type": "label_above",
+          "on": "leo",
+          "pos": "center",
+          "count": 1,
+          "label": "VOICE: 10%"
+        }
+      ],
+      "effect": "none"
+    },
+    {
+      "shots": [
+        {
+          "image": "Medium shot of Leo walking along the school hallway holding a notepad, tightly closing his mouth to preserve his voice meter.",
+          "who": [
+            "leo"
+          ],
+          "move": "pan_right"
+        },
+        {
+          "image": "Close-up on Leo holding up a small notepad instead of talking, looking determined.",
+          "who": [
+            "leo"
+          ],
+          "move": "push_in"
+        }
+      ],
+      "narration": "He carried a notepad everywhere, refusing to speak a single word to save his voice.",
+      "setting": "school",
+      "shot": "medium",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "walk",
+          "emotion": "neutral",
+          "pos": "left",
+          "facing": "right"
+        }
+      ],
+      "props": [
+        {
+          "type": "box",
+          "on": "leo",
+          "pos": "center",
+          "count": 1,
+          "label": "Notepad"
+        },
+        {
+          "type": "label_above",
+          "on": "leo",
+          "pos": "center",
+          "count": 1,
+          "label": "VOICE: 10%"
+        }
+      ],
+      "effect": "none"
+    },
+    {
+      "shots": [
+        {
+          "image": "Two-shot in a green park showing Mia looking terrified as a shiny wrapped gift drops onto the path, Leo watching shocked.",
+          "who": [
+            "leo",
+            "mia"
+          ],
+          "move": "pull_out"
+        },
+        {
+          "image": "Close-up of Mia's panicking face with a tiny red 'VOICE: 1%' floating above her head.",
+          "who": [
+            "mia"
+          ],
+          "move": "punch"
+        }
+      ],
+      "narration": "One afternoon at the park, his little sister Mia accidentally dropped her golden gift into the fountain.",
+      "setting": "park",
+      "shot": "two_shot",
+      "focus": "mia",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "idle",
+          "emotion": "shocked",
+          "pos": "left",
+          "facing": "right"
+        },
+        {
+          "id": "mia",
+          "action": "scared",
+          "emotion": "scared",
+          "pos": "right",
+          "facing": "left"
+        }
+      ],
+      "props": [
+        {
+          "type": "gift",
+          "on": null,
+          "pos": "center",
+          "count": 1,
+          "label": ""
+        },
+        {
+          "type": "label_above",
+          "on": "mia",
+          "pos": "center",
+          "count": 1,
+          "label": "VOICE: 1%"
+        }
+      ],
+      "effect": "none"
+    },
+    {
+      "shots": [
+        {
+          "image": "Emotional close-up of little sister Mia crying quietly, tears falling, with 'VOICE: 1%' flickering faintly overhead.",
+          "who": [
+            "mia"
+          ],
+          "move": "push_in"
+        },
+        {
+          "image": "Overhead shot of Mia kneeling in sadness in the park while trying not to waste her very last voice percentage.",
+          "who": [
+            "mia"
+          ],
+          "move": "tilt_down"
+        }
+      ],
+      "narration": "Mia began to cry, but her own voice meter was down to just one percent.",
+      "setting": "park",
+      "shot": "closeup",
+      "focus": "mia",
+      "actors": [
+        {
+          "id": "mia",
+          "action": "cry",
+          "emotion": "crying",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [
+        {
+          "type": "label_above",
+          "on": "mia",
+          "pos": "center",
+          "count": 1,
+          "label": "VOICE: 1%"
+        }
+      ],
+      "effect": "none"
+    },
+    {
+      "shots": [
+        {
+          "image": "Two-shot of Leo waving his hands frantically attempting sign language while Mia shakes her head tearfully.",
+          "who": [
+            "leo",
+            "mia"
+          ],
+          "move": "pan_left"
+        },
+        {
+          "image": "Close-up of Leo's worried eyes realizing hand gestures aren't comforting his frightened sister.",
+          "who": [
+            "leo"
+          ],
+          "move": "push_in"
+        }
+      ],
+      "narration": "Leo tried using sign language, but Mia was too scared to understand.",
+      "setting": "park",
+      "shot": "two_shot",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "wave",
+          "emotion": "worried",
+          "pos": "left",
+          "facing": "right"
+        },
+        {
+          "id": "mia",
+          "action": "cry",
+          "emotion": "scared",
+          "pos": "right",
+          "facing": "left"
+        }
+      ],
+      "props": [
+        {
+          "type": "label_above",
+          "on": "leo",
+          "pos": "center",
+          "count": 1,
+          "label": "VOICE: 10%"
+        }
+      ],
+      "effect": "none"
+    },
+    {
+      "shots": [
+        {
+          "image": "Low angle shot of Leo standing tall, taking a deep breath and opening his mouth to speak with courage.",
+          "who": [
+            "leo"
+          ],
+          "move": "push_in"
+        },
+        {
+          "image": "Close-up of Leo's glowing voice meter rapidly counting down from 10% to 2% as he speaks.",
+          "who": [
+            "leo"
+          ],
+          "move": "punch"
+        }
+      ],
+      "narration": "Leo took a deep breath and spoke out loud for the first time in years.",
+      "setting": "park",
+      "shot": "low",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "talk",
+          "emotion": "happy",
+          "pos": "center",
+          "facing": "right"
+        }
+      ],
+      "props": [
+        {
+          "type": "label_above",
+          "on": "leo",
+          "pos": "center",
+          "count": 1,
+          "label": "VOICE: 2%"
+        }
+      ],
+      "effect": "none"
+    },
+    {
+      "shots": [
+        {
+          "image": "Warm two-shot of Leo smiling tenderly at Mia while speaking gentle words, as his overhead meter hits 'VOICE: 0%'.",
+          "who": [
+            "leo",
+            "mia"
+          ],
+          "move": "push_in"
+        },
+        {
+          "image": "Close-up reaction shot of Mia looking up in shock as Leo gives up his final percentage for her.",
+          "who": [
+            "mia"
+          ],
+          "move": "shake"
+        }
+      ],
+      "narration": "'Don't cry, Mia, I'm right here,' he said, watching his meter drop to zero.",
+      "setting": "park",
+      "shot": "two_shot",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "talk",
+          "emotion": "love",
+          "pos": "left",
+          "facing": "right"
+        },
+        {
+          "id": "mia",
+          "action": "idle",
+          "emotion": "shocked",
+          "pos": "right",
+          "facing": "left"
+        }
+      ],
+      "props": [
+        {
+          "type": "label_above",
+          "on": "leo",
+          "pos": "center",
+          "count": 1,
+          "label": "VOICE: 0%"
+        }
+      ],
+      "effect": "none"
+    },
+    {
+      "shots": [
+        {
+          "image": "Medium shot of Leo bursting into golden light as sparkling particles swirl around him and his label suddenly displays 'VOICE: 100%'.",
+          "who": [
+            "leo"
+          ],
+          "move": "punch"
+        },
+        {
+          "image": "Wide shot of the park bathed in warm sparkles as Mia jumps up happily celebrating Leo's magic refill.",
+          "who": [
+            "leo",
+            "mia"
+          ],
+          "move": "pull_out"
+        }
+      ],
+      "narration": "Suddenly, his meter sparkled and instantly shot all the way back up to one hundred percent.",
+      "setting": "park",
+      "shot": "medium",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "glow",
+          "emotion": "shocked",
+          "pos": "center",
+          "facing": "camera"
+        },
+        {
+          "id": "mia",
+          "action": "celebrate",
+          "emotion": "happy",
+          "pos": "right",
+          "facing": "left"
+        }
+      ],
+      "props": [
+        {
+          "type": "label_above",
+          "on": "leo",
+          "pos": "center",
+          "count": 1,
+          "label": "VOICE: 100%"
+        }
+      ],
+      "effect": "sparkle"
+    },
+    {
+      "shots": [
+        {
+          "image": "Heartwarming two-shot of Leo and Mia tightly hugging in the park under bright sunlight with 'VOICE: 100%' glowing brightly above.",
+          "who": [
+            "leo",
+            "mia"
+          ],
+          "move": "push_in"
+        },
+        {
+          "image": "Final close-up of Leo smiling happily, fully recharged, satisfied that kindness restored his voice forever.",
+          "who": [
+            "leo"
+          ],
+          "move": "pull_out"
+        }
+      ],
+      "narration": "He realized that words spoken to comfort others never truly run out.",
+      "setting": "park",
+      "shot": "two_shot",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "hug",
+          "emotion": "happy",
+          "pos": "left",
+          "facing": "right"
+        },
+        {
+          "id": "mia",
+          "action": "hug",
+          "emotion": "happy",
+          "pos": "right",
+          "facing": "left"
+        }
+      ],
+      "props": [
+        {
+          "type": "label_above",
+          "on": "leo",
+          "pos": "center",
+          "count": 1,
+          "label": "VOICE: 100%"
+        }
+      ],
+      "effect": "none"
+    }
+  ]
+}
