@@ -1,0 +1,201 @@
+"""Write one new "In this world..." story with Gemini, in the exact shape the animator can draw.
+
+Usage: python src/story/write.py out/story.json
+Reads stories_state.json (past rules) so ideas never repeat.
+"""
+import json
+import os
+import random
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from gem import call_gemini  # noqa: E402
+import animate_vocab as V  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+STATE = ROOT / "stories_state.json"
+
+SKINS = ["#f5cda0", "#e0ac69", "#c68642", "#8d5524", "#f2c7a5", "#ffdbac"]
+COLORS = ["#ef4444", "#3b82f6", "#22c55e", "#a855f7", "#f97316", "#eab308", "#ec4899", "#14b8a6", "#111827",
+          "#ffffff", "#64748b", "#0ea5e9"]
+SEEDS = ["a strange rule about emotions", "a rule about money or prices", "a rule about time",
+         "a rule about lies and truth", "a rule about school", "a rule about families", "a rule about friendship",
+         "a rule about birthdays", "a rule about jobs", "a rule about pets", "a rule about sleep and dreams",
+         "a rule about food", "a rule about kindness", "a rule about numbers above people's heads",
+         "a rule about colors", "a rule about height or size", "a rule about voices", "a rule about wishes",
+         "a rule about shadows", "a rule about phones", "a rule about age", "a rule about weather",
+         "a rule about memories"]
+
+
+def load_state():
+    try:
+        return json.loads(STATE.read_text())
+    except (OSError, ValueError):
+        return {"stories": []}
+
+
+def words(t):
+    return {w for w in re.findall(r"[a-z]+", (t or "").lower()) if len(w) > 3}
+
+
+def too_similar(rule, past):
+    A = words(rule)
+    for p in past:
+        B = words(p)
+        if A and B and len(A & B) / min(len(A), len(B)) >= 0.6:
+            return p
+    return None
+
+
+def prompt(past, seed, guidance):
+    return f"""You write viral YouTube Shorts in the "In this world..." Roblox animation trend. A narrator states one
+strange rule about the world in the very first line, then a short story shows what that rule does to one main
+character, ending with an emotional or surprising twist that makes people rewatch or comment.
+
+What makes these go viral:
+- First line = the rule, instantly clear and intriguing ("In this world, every lie you tell puts a brick on your head.").
+- One relatable main character with a goal or problem; stakes rise quickly; a twist in the last 1-2 lines
+  (wholesome, sad-then-happy, or shocking). No slow setup. Every sentence moves the story.
+- Simple words a 12-year-old understands. Present tense or simple past. 9-12 scenes, 110-150 words in total
+  (about 50 seconds when read aloud). Each scene's narration is 1-2 short sentences.
+- Family-friendly: no violence, gore, weapons, romance, swearing, or real people/brands.
+- Original: not a copy of a famous story or an existing video.
+
+Idea direction for today (use it loosely): {seed}.
+{("What has worked on this channel: " + guidance) if guidance else ""}
+Do NOT reuse any of these past rules or close variations: {json.dumps(past[-60:])}
+
+The animator can ONLY draw what is listed here, so every scene must use these exact values:
+- setting: {sorted(V.SETTINGS)}
+- shot: ["wide","medium","closeup","low","overhead","two_shot"] (vary them; closeup for emotional moments)
+- actors: 1-3 per scene, each {{"id", "action", "emotion", "pos", "facing"}}
+  action: {sorted(V.ACTIONS)}
+  emotion: {sorted(V.EMOTIONS)}
+  pos: ["left","center","right"]   facing: ["camera","left","right","away","each_other"]
+- props (0-3 per scene): {{"type", "on" (an actor id, optional), "pos" ("left"/"center"/"right", optional),
+  "count" (1-6), "label" (short text, for sign/label_above/text)}}
+  type: {sorted(V.PROPS)}
+  Use "label_above" with a short label to show the rule visually (e.g. a number or word floating over a head).
+- effect: ["none","shake","zoom","rain","snow","confetti","sparkle","smoke","money","night","flash"]
+- characters: 2-4, each {{"id" (lowercase), "name", "skin" (hex), "shirt" (hex), "pants" (hex), "hair" (hex),
+  "hair_style" (short/long/cap/spiky/bun/none), "accessory" (none/crown/glasses/halo/horns), "size" (0.7-1.3)}}
+
+Return ONLY JSON:
+{{"rule": "In this world, ...", "title": "In This World, <short hook> <one emoji>" (max 60 chars, no hashtags),
+ "description": "one sentence teaser + question for comments", "mood": "funny|emotional|eerie|wholesome",
+ "characters": [...],
+ "scenes": [{{"narration": "...", "setting": "...", "shot": "...", "focus": "<actor id>", "actors": [...],
+   "props": [...], "effect": "..."}}]}}
+The first scene's narration must be exactly the rule sentence."""
+
+
+def clean(story):
+    """Force everything into values the animator understands."""
+    chars = []
+    for i, c in enumerate(story.get("characters", [])[:4]):
+        if not isinstance(c, dict):
+            continue
+        cid = re.sub(r"[^a-z0-9]", "", str(c.get("id") or c.get("name") or f"c{i}").lower())[:12] or f"c{i}"
+        chars.append({
+            "id": cid, "name": str(c.get("name") or cid.title())[:20],
+            "skin": c.get("skin") if re.fullmatch(r"#[0-9a-fA-F]{6}", str(c.get("skin"))) else random.choice(SKINS),
+            "shirt": c.get("shirt") if re.fullmatch(r"#[0-9a-fA-F]{6}", str(c.get("shirt"))) else random.choice(COLORS),
+            "pants": c.get("pants") if re.fullmatch(r"#[0-9a-fA-F]{6}", str(c.get("pants"))) else "#1f2937",
+            "hair": c.get("hair") if re.fullmatch(r"#[0-9a-fA-F]{6}", str(c.get("hair"))) else "#2b1a0e",
+            "hair_style": c.get("hair_style") if c.get("hair_style") in ("short", "long", "cap", "spiky", "bun", "none") else "short",
+            "accessory": c.get("accessory") if c.get("accessory") in ("crown", "glasses", "halo", "horns") else None,
+            "size": max(0.7, min(1.3, float(c.get("size") or 1.0))) if str(c.get("size", "1")).replace(".", "", 1).isdigit() else 1.0,
+        })
+    ids = {c["id"] for c in chars}
+    id_map = {}
+    for c, n in zip([x for x in story.get("characters", []) if isinstance(x, dict)], chars):
+        for k in (c.get("id"), c.get("name"), n["id"]):  # match actors by id or by name
+            if k:
+                id_map[re.sub(r"[^a-z0-9]", "", str(k).lower())] = n["id"]
+    scenes = []
+    for s in story.get("scenes", [])[:14]:
+        if not isinstance(s, dict) or not str(s.get("narration", "")).strip():
+            continue
+        actors = []
+        for a in s.get("actors", [])[:3]:
+            if not isinstance(a, dict):
+                continue
+            aid = id_map.get(re.sub(r"[^a-z0-9]", "", str(a.get("id", "")).lower()), "")
+            if aid not in ids:
+                continue
+            actors.append({"id": aid,
+                           "action": a.get("action") if a.get("action") in V.ACTIONS else "idle",
+                           "emotion": a.get("emotion") if a.get("emotion") in V.EMOTIONS else "neutral",
+                           "pos": a.get("pos") if a.get("pos") in ("left", "center", "right") else None,
+                           "facing": a.get("facing") if a.get("facing") in ("camera", "left", "right", "away", "each_other") else "camera"})
+        if not actors and chars:
+            actors = [{"id": chars[0]["id"], "action": "idle", "emotion": "neutral", "pos": "center", "facing": "camera"}]
+        props = []
+        for p in s.get("props", [])[:3]:
+            if isinstance(p, dict) and p.get("type") in V.PROPS:
+                on = id_map.get(re.sub(r"[^a-z0-9]", "", str(p.get("on", "")).lower()))
+                props.append({"type": p["type"], "on": on if on in ids else None,
+                              "pos": p.get("pos") if p.get("pos") in ("left", "center", "right") else "center",
+                              "count": max(1, min(6, int(p.get("count") or 1))) if str(p.get("count", 1)).isdigit() else 1,
+                              "label": str(p.get("label") or "")[:24]})
+        focus = id_map.get(re.sub(r"[^a-z0-9]", "", str(s.get("focus", "")).lower()))
+        scenes.append({
+            "narration": re.sub(r"\s+", " ", str(s["narration"])).strip()[:220],
+            "setting": s.get("setting") if s.get("setting") in V.SETTINGS else "street",
+            "shot": s.get("shot") if s.get("shot") in ("wide", "medium", "closeup", "low", "overhead", "two_shot") else "medium",
+            "focus": focus if focus in ids else None,
+            "actors": actors, "props": props,
+            "effect": s.get("effect") if s.get("effect") in V.EFFECTS else "none",
+        })
+    rule = re.sub(r"\s+", " ", str(story.get("rule", ""))).strip()
+    if scenes and rule and not scenes[0]["narration"].lower().startswith("in this world"):
+        scenes[0]["narration"] = rule
+    title = re.sub(r"#\w+", "", str(story.get("title", ""))).strip()[:70] or rule[:60]
+    return {"rule": rule, "title": title, "description": str(story.get("description", ""))[:300],
+            "mood": story.get("mood") if story.get("mood") in ("funny", "emotional", "eerie", "wholesome") else "emotional",
+            "characters": chars, "scenes": scenes}
+
+
+def valid(story):
+    n_words = sum(len(s["narration"].split()) for s in story["scenes"])
+    return (story["rule"].lower().startswith("in this world") and len(story["characters"]) >= 1
+            and 6 <= len(story["scenes"]) <= 14 and 70 <= n_words <= 190)
+
+
+def main():
+    out = Path(sys.argv[1])
+    key = os.environ["GEMINI_API_KEY"]
+    state = load_state()
+    past = [s.get("rule", "") for s in state.get("stories", [])]
+    guidance = state.get("guidance", "")
+    last_err = None
+    for attempt in range(4):
+        seed = random.choice(SEEDS)
+        try:
+            raw = json.loads(call_gemini(key, prompt(past, seed, guidance), 0.95))
+            if isinstance(raw, list):
+                raw = raw[0] if raw else {}
+            story = clean(raw if isinstance(raw, dict) else {})
+        except Exception as e:
+            last_err = e
+            print("story attempt failed:", e, flush=True)
+            continue
+        dup = too_similar(story["rule"], past)
+        if dup:
+            print(f"too close to an old story ({dup}); trying again", flush=True)
+            past.append(story["rule"])
+            continue
+        if not valid(story):
+            print("story didn't fit the format; trying again", flush=True)
+            continue
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(story, indent=2, ensure_ascii=False))
+        print("rule:", story["rule"], "|", len(story["scenes"]), "scenes", flush=True)
+        return
+    raise SystemExit(f"could not write a usable story: {last_err}")
+
+
+if __name__ == "__main__":
+    main()
