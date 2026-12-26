@@ -52,6 +52,27 @@ jobs:
             out/story.json
             out/meta.json
           if-no-files-found: ignore
+      - name: Share preview (Telegram + previews branch)
+        if: always()
+        continue-on-error: true
+        run: |
+          [ -f out/final.mp4 ] || exit 0
+          if [ "${{ github.event_name }}" != "schedule" ] && [ "${{ inputs.post }}" != "true" ] && [ -n "$TG_BOT_TOKEN" ]; then
+            TITLE=$(python -c "import json;print(json.load(open('out/meta.json'))['title'])" 2>/dev/null || echo "Story")
+            STYLE=$(cat out/style.txt 2>/dev/null || echo "?")
+            curl -s -F chat_id="$TG_CHAT_ID" -F supports_streaming=true -F video=@out/final.mp4 \
+              -F caption="🧪 Test story video (NOT posted): $TITLE  [style: $STYLE]" \
+              "https://api.telegram.org/bot$TG_BOT_TOKEN/sendVideo" > /dev/null || true
+          fi
+          mkdir -p /tmp/prev && cp out/final.mp4 out/story.json out/style.txt /tmp/prev/ 2>/dev/null || true
+          cp out/pictures/shots.json /tmp/prev/ 2>/dev/null || true
+          cd /tmp/prev && git init -q && git checkout -q -b previews && git add -A
+          git -c user.name=clipbot -c user.email=clipbot@users.noreply.github.com commit -qm "Latest story preview"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" previews
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
       - name: Post it
         if: ${{ github.event_name == 'schedule' || inputs.post }}
         run: python src/story/post.py post out
