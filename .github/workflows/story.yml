@@ -29,7 +29,7 @@ jobs:
         with:
           python-version: "3.13"
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core libgl1 libegl1 libxi6 libxkbcommon0 libsm6 libxext6 libxrender1 libxxf86vm1 libxfixes3
-      - run: pip install bpy edge-tts pillow numpy requests google-api-python-client google-auth
+      - run: pip install bpy edge-tts pillow numpy opencv-python-headless requests google-api-python-client google-auth
       - name: Learn from past views
         run: python src/story/post.py learn
         continue-on-error: true
@@ -41,6 +41,8 @@ jobs:
         run: python src/story/build.py out
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
