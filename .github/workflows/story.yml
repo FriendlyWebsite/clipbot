@@ -1,0 +1,65 @@
+name: Story Short (write, animate, post)
+
+on:
+  schedule:
+    - cron: "40 22 * * *"   # ~6 PM US Eastern when it posts (~4:45 AM IST); GitHub may start it a bit late
+  workflow_dispatch:
+    inputs:
+      post:
+        description: "Post to YouTube when done (untick to only make the video)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: story
+  cancel-in-progress: false
+
+jobs:
+  story:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core libgl1 libegl1 libxi6 libxkbcommon0 libsm6 libxext6 libxrender1 libxxf86vm1 libxfixes3
+      - run: pip install bpy edge-tts pillow numpy requests google-api-python-client google-auth
+      - name: Learn from past views
+        run: python src/story/post.py learn
+        continue-on-error: true
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_STORY_REFRESH_TOKEN: ${{ secrets.YT_STORY_REFRESH_TOKEN }}
+      - name: Make the video
+        run: python src/story/build.py out
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: story-video
+          path: |
+            out/final.mp4
+            out/story.json
+            out/meta.json
+          if-no-files-found: ignore
+      - name: Post it
+        if: ${{ github.event_name == 'schedule' || inputs.post }}
+        run: python src/story/post.py post out
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_STORY_REFRESH_TOKEN: ${{ secrets.YT_STORY_REFRESH_TOKEN }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+      - if: always()
+        run: |
+          [ -f stories_state.json ] || echo '{"stories": []}' > stories_state.json
+          python src/save_state.py "Story channel update" stories_state.json

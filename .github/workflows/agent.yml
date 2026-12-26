@@ -1,8 +1,7 @@
 name: Agent (daily check, weekly review)
 
 on:
-  schedule:
-    - cron: "30 4 * * *"   # daily ~10:00 IST (GitHub may run it late; that is fine)
+  # Fortnite clip agent: switched off (the channel moved to story videos). Run by hand if ever needed.
   workflow_dispatch:
     inputs:
       review:
