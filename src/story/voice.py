@@ -47,7 +47,7 @@ def piper(text, path):
         model.parent.mkdir(parents=True, exist_ok=True)
         base = "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ryan/high/en_US-ryan-high.onnx"
         for ext in ("", ".json"):
-            subprocess.run(["curl", "-sL", "-o", str(model) + ext, base + ext], check=True)
+            subprocess.run(["curl", "-fsSL", "--retry", "3", "-o", str(model) + ext, base + ext], check=True)
     wav = str(path) + ".wav"
     subprocess.run(["piper", "--model", str(model), "--output_file", wav], input=text, text=True, check=True)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-b:a", "160k", str(path)], check=True)
@@ -62,24 +62,45 @@ def piper(text, path):
     return words
 
 
+def edge_retry(text, voice, path, tries=6):
+    """The free voice sometimes drops the connection for a moment: wait and try again."""
+    import time
+    last = None
+    for k in range(tries):
+        try:
+            return asyncio.run(edge(text, voice, path, "+6%"))
+        except Exception as e:
+            last = e
+            wait = [2, 5, 10, 20, 30, 45][k]
+            print(f"  voice hiccup ({str(e)[:80]}); retrying in {wait}s", flush=True)
+            time.sleep(wait)
+    raise RuntimeError(last)
+
+
 def main():
+    import time
     story = json.loads(Path(sys.argv[1]).read_text())
     out = Path(sys.argv[2])
     voice = sys.argv[3] if len(sys.argv) > 3 else "en-US-AndrewNeural"
     out.mkdir(parents=True, exist_ok=True)
+    texts = [re.sub(r"\s+", " ", s["narration"]).strip() for s in story["scenes"]]
+    words_all, engine = [], "edge"
+    try:
+        for i, text in enumerate(texts):
+            words_all.append(edge_retry(text, voice, out / f"voice_{i:02d}.mp3"))
+            time.sleep(0.8)  # be gentle with the free service
+    except Exception as e:
+        # never mix two voices in one video: redo every line with the offline voice
+        print(f"online voice unavailable ({e}); narrating the whole story with Piper", flush=True)
+        engine, words_all = "piper", [piper(t, out / f"voice_{i:02d}.mp3") for i, t in enumerate(texts)]
     scenes = []
-    for i, s in enumerate(story["scenes"]):
-        text = re.sub(r"\s+", " ", s["narration"]).strip()
+    for i, words in enumerate(words_all):
         path = out / f"voice_{i:02d}.mp3"
-        try:
-            words = asyncio.run(edge(text, voice, path, "+6%"))
-        except Exception as e:
-            print(f"edge-tts failed on scene {i} ({e}); using Piper", flush=True)
-            words = piper(text, path)
         d = duration(path)
         scenes.append({"duration": round(d + PAUSE, 3), "audio": path.name, "words": words})
         print(f"scene {i}: {d:.2f}s, {len(words)} words", flush=True)
-    (out / "timings.json").write_text(json.dumps({"voice": voice, "scenes": scenes}, indent=1))
+    (out / "timings.json").write_text(json.dumps({"voice": voice if engine == "edge" else "piper-ryan",
+                                                  "scenes": scenes}, indent=1))
     print("total", round(sum(s["duration"] for s in scenes), 1), "seconds")
 
 
