@@ -198,10 +198,11 @@ BAD_ENDINGS = ("to be continued", "part 2", "what will", "what happens next", "f
 def plan_shots(key, story):
     """Second pass, used when the writer skipped the picture plan: a 'director' designs 2 shots per scene
     and a fixed look for each character, so the image model gets vivid, varied, consistent prompts."""
-    have = sum(1 for s in story["scenes"] if len(s.get("shots") or []) >= 1)
+    total = sum(len(s.get("shots") or []) for s in story["scenes"])
     looks_ok = all(c.get("look") for c in story["characters"])
-    if have >= 0.8 * len(story["scenes"]) and looks_ok:
+    if total >= 1.7 * len(story["scenes"]) and looks_ok:
         return story
+    keep_writer = total >= 1.7 * len(story["scenes"])   # only the looks are missing
     cast = [{"id": c["id"], "name": c["name"], "look": c.get("look", "")} for c in story["characters"]]
     lines = [{"n": i + 1, "narration": s["narration"], "setting": s["setting"],
               "actors": [{"id": a["id"], "emotion": a["emotion"], "action": a["action"]} for a in s["actors"]]}
@@ -234,7 +235,7 @@ Family-friendly, no text in the pictures."""
             c["look"] = re.sub(r"\s+", " ", str(look))[:160]
     planned = r.get("scenes") or []
     for s, p in zip(story["scenes"], planned):
-        if s.get("shots") or not isinstance(p, dict):
+        if not isinstance(p, dict) or (keep_writer and s.get("shots")):
             continue
         shots = []
         for sh in (p.get("shots") or [])[:3]:
@@ -243,7 +244,8 @@ Family-friendly, no text in the pictures."""
                 shots.append({"image": re.sub(r"\s+", " ", str(sh["image"])).strip()[:400],
                               "who": [w for w in who if w in ids][:3],
                               "move": sh.get("move") if sh.get("move") in MOVES else "push_in"})
-        s["shots"] = shots
+        if len(shots) >= len(s.get("shots") or []):
+            s["shots"] = shots
     n = sum(len(s.get("shots") or []) for s in story["scenes"])
     print(f"director planned {n} shots", flush=True)
     return story
