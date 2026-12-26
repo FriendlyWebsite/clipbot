@@ -475,6 +475,28 @@
     "vod_end": 6526.0
   },
   {
+    "file": "replays_26.mp4",
+    "source": "replays",
+    "title": "Maddynf Flew Off the NO-RAILING Bridge \ud83d\udc80",
+    "said": "It was beautiful. What's that game? I'm not kidding guys. I might actually play this in bed tonight. I'm actually a fun playness. Yeah, what's this map called? It's called a party golf by we plow we plow is cool too. Like you can literally just spectate This is actually fun. I'm not even kidding wit",
+    "hook": "THERE WAS NO RAILING ON THIS",
+    "duration": 25,
+    "format": "v3",
+    "vod_start": 5462.0,
+    "vod_end": 5487.0
+  },
+  {
+    "file": "maddynf_32.mp4",
+    "source": "maddynf",
+    "title": "Replays Spam Bought 4 BOWS by Accident \ud83d\ude02",
+    "said": "I have to buy a bow. I think I just bought like three of them on accident. Wait, I have $16,000. I have $16,000. What I have so much more. Yeah, gold from picking up. Yeah, we definitely have enough to buy everything here. Wait, did I buy shoes already? I don't. No, I just want like four shoes. I bo",
+    "hook": "ACCIDENTALLY BOUGHT FOUR BOWS",
+    "duration": 25,
+    "format": "v3",
+    "vod_start": 2024.0,
+    "vod_end": 2049.0
+  },
+  {
     "file": "replays_22.mp4",
     "source": "replays",
     "title": "Sypher Couldn't Stop ROLLING Backwards \ud83d\ude2d",
@@ -484,28 +506,6 @@
     "format": "v3",
     "vod_start": 6017.0,
     "vod_end": 6042.0
-  },
-  {
-    "file": "sypher_21.mp4",
-    "source": "sypher",
-    "title": "Sypher Hit the Pin on the FINAL HOLE \ud83d\udc80",
-    "said": "Oh, I've ever shot it No! Two more holes, Maddie Two more I'm gonna serve Miss Nikki again Don't get nervous, Maddie Don't get nervous No, I'm selling I just can't keep a lead What do we have? Oh, are we We go I'm thinking right here 21% I'm gonna do two holes Two heads and I'm in Let's go 30% right",
-    "hook": "I HIT THE PIN",
-    "duration": 25,
-    "format": "v3",
-    "vod_start": 6635,
-    "vod_end": 6660
-  },
-  {
-    "file": "maddynf_14.mp4",
-    "source": "maddynf",
-    "title": "Maddynf Went After the HUGE Egg \ud83e\udd5a",
-    "said": "I'll be the guy again. I'll be wait. I want I want this big one. Yeah, man. I'm gonna grab the small one I'm gonna try to get it across No, wait, you got to take it further. Yeah, it's ready. Wait. I accidentally switched to a lower upgrade I'm a bot. Sorry. Go ahead. Yeah, which one do you add with",
-    "hook": "WHAT'S THE RECOMMENDED SPEED?",
-    "duration": 25,
-    "format": "v3",
-    "vod_start": 7634.75,
-    "vod_end": 7659.75
   },
   {
     "file": "replays_18.mp4",
@@ -519,20 +519,9 @@
     "vod_end": 8915.0
   },
   {
-    "file": "replays_26.mp4",
-    "source": "replays",
-    "title": "Maddynf Flew Off the NO-RAILING Bridge \ud83d\udc80",
-    "said": "It was beautiful. What's that game? I'm not kidding guys. I might actually play this in bed tonight. I'm actually a fun playness. Yeah, what's this map called? It's called a party golf by we plow we plow is cool too. Like you can literally just spectate This is actually fun. I'm not even kidding wit",
-    "hook": "THERE WAS NO RAILING ON THIS",
-    "duration": 25,
-    "format": "v3",
-    "vod_start": 5462.0,
-    "vod_end": 5487.0
-  },
-  {
     "file": "sypher_29.mp4",
     "source": "sypher",
-    "title": "Replays Got GRIEVED by Maddynf's Ball \ud83d\udc80",
+    "title": "Replays Got GRIEFED by Maddynf's Ball \ud83d\udc80",
     "said": "Oh, yeah, you can press space or to view the hole. Okay. Oh, I didn't know that. Okay. I'm just throwing right now Oh Oops It's just these four shows. Oh, I see Can you like chip the ball at all? You can't chip it up over like the um the boards? I don't think so No way, right Look. Oh my gosh. My wo",
     "hook": "BUMPED OFF BY ANOTHER BALL",
     "duration": 25,
@@ -541,15 +530,26 @@
     "vod_end": 4166.0
   },
   {
-    "file": "maddynf_32.mp4",
+    "file": "maddynf_14.mp4",
     "source": "maddynf",
-    "title": "Replays Spam Bought 4 BOWS by Accident \ud83d\ude02",
-    "said": "I have to buy a bow. I think I just bought like three of them on accident. Wait, I have $16,000. I have $16,000. What I have so much more. Yeah, gold from picking up. Yeah, we definitely have enough to buy everything here. Wait, did I buy shoes already? I don't. No, I just want like four shoes. I bo",
-    "hook": "ACCIDENTALLY BOUGHT FOUR BOWS",
+    "title": "Maddynf Went After the HUGE Egg \ud83e\udd5a",
+    "said": "I'll be the guy again. I'll be wait. I want I want this big one. Yeah, man. I'm gonna grab the small one I'm gonna try to get it across No, wait, you got to take it further. Yeah, it's ready. Wait. I accidentally switched to a lower upgrade I'm a bot. Sorry. Go ahead. Yeah, which one do you add with",
+    "hook": "WHAT'S THE RECOMMENDED SPEED?",
     "duration": 25,
     "format": "v3",
-    "vod_start": 2024.0,
-    "vod_end": 2049.0
+    "vod_start": 7634.75,
+    "vod_end": 7659.75
+  },
+  {
+    "file": "sypher_21.mp4",
+    "source": "sypher",
+    "title": "Sypher Hit the Pin on the FINAL HOLE \ud83d\udc80",
+    "said": "Oh, I've ever shot it No! Two more holes, Maddie Two more I'm gonna serve Miss Nikki again Don't get nervous, Maddie Don't get nervous No, I'm selling I just can't keep a lead What do we have? Oh, are we We go I'm thinking right here 21% I'm gonna do two holes Two heads and I'm in Let's go 30% right",
+    "hook": "I HIT THE PIN",
+    "duration": 25,
+    "format": "v3",
+    "vod_start": 6635,
+    "vod_end": 6660
   },
   {
     "file": "maddynf_29.mp4",

@@ -329,6 +329,17 @@
       ],
       "refused": [],
       "problems": []
+    },
+    {
+      "date": "2026-12-26",
+      "health": "Posting pipeline is completely healthy with 40 measured shorts, an active queue, and zero operational errors.",
+      "insights": "Channel performance continues to demonstrate that collaborative chaos and slapstick physical fails (like rolling uncontrollably or getting launched/griefed) drive superior viewer interest, with Replays and Maddynf POVs maintaining higher 24h averages (3 views) over Sypher POV (1 view). Pinned slots 08:30 and 20:30 IST continue to deliver steady discovery compared to the weaker 21:30 and 22:30 windows.",
+      "done": [
+        "retitled sypher_29.mp4 \u2192 \u201cReplays Got GRIEFED by Maddynf's Ball \ud83d\udc80\u201d",
+        "re-ranked the queue (next up: replays_22.mp4)"
+      ],
+      "refused": [],
+      "problems": []
     }
   ],
   "hypotheses": [
@@ -336,25 +347,25 @@
       "id": "h1_sypher_pov",
       "statement": "SypherPK clips will generate higher average view counts than other streamer POVs due to stronger brand search volume.",
       "status": "rejected",
-      "evidence": "Replays (n=13) and Maddynf (n=15) continue to outperform Sypher POV (n=10) in average view counts."
+      "evidence": "Across 40 shorts, Replays (avg 3, n=13) and Maddynf (avg 3, n=16) consistently outperform Sypher POV (avg 1, n=11)."
     },
     {
       "id": "h2_milestone_titles",
       "statement": "Titles highlighting specific game actions or fails with capitalized keywords yield higher click-through engagement than generic phrasing.",
       "status": "supported",
-      "evidence": "Specific action/fail titles like 'Replays Flew INTO ORBIT Off the Edge' and recent unexpected movement clips continue to lead channel metrics."
+      "evidence": "Direct action fail titles like 'Replays Flew INTO ORBIT Off the Edge' (45 views) and knockback moments dominate total view volume."
     },
     {
       "id": "h3_collaborative_fails",
       "statement": "Clips highlighting streamer interaction and playful blame achieve higher retention and views than solo gameplay moments.",
       "status": "supported",
-      "evidence": "Collaborative chaos clips continue to dominate our top view counts and sustained engagement across all measured slots."
+      "evidence": "Collaborative griefing and obstacle fails continue to yield the highest 24h view averages across all tested slots."
     },
     {
       "id": "h4_slot_timing",
       "statement": "The 20:30 and 08:30 IST slots yield significantly higher 24h reach than late night slots (21:30 and 22:30 IST).",
       "status": "supported",
-      "evidence": "08:30 averages 3 views (n=16) and 20:30 averages 3 views (n=6), while 21:30 averages 1 view across 9 shorts."
+      "evidence": "08:30 (avg 3, n=17) and 20:30 (avg 3, n=7) remain consistent performers, while 21:30 averages just 1 view across 9 shorts."
     }
   ]
 }
