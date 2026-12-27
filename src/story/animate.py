@@ -877,8 +877,15 @@ def render_scene(i, scene, chars, duration, out_dir, fast=False, overlay=False, 
         sc.render.engine = "CYCLES"
         cy = sc.cycles
         cy.device = "CPU"
-        cy.samples = 10 if fast else int(os.environ.get("STORY_SAMPLES", "20"))
+        cy.samples = 10 if fast else int(os.environ.get("STORY_SAMPLES", "16"))
         cy.use_adaptive_sampling = True
+        cy.adaptive_threshold = 0.05  # stop early on clean pixels; the denoiser cleans the rest
+        for k, v in (("caustics_reflective", False), ("caustics_refractive", False), ("blur_glossy", 1.0),
+                     ("transparent_max_bounces", 4), ("use_light_tree", True), ("texture_limit_render", "1024")):
+            try:
+                setattr(cy, k, v)
+            except (AttributeError, TypeError):
+                pass
         cy.use_denoising = True
         try:
             cy.denoiser = "OPENIMAGEDENOISE"
