@@ -43,10 +43,19 @@ def caption(meta):
 
 def main(out, video_url):
     token = os.environ.get("IG_ACCESS_TOKEN")
-    if not token:
-        print("Instagram not connected (IG_ACCESS_TOKEN missing); skipping", flush=True)
-        return
     meta = json.loads((Path(out) / "meta.json").read_text())
+    if not token:
+        # not connected yet: send the video + ready caption to Telegram so it can be posted from the phone in 30 s
+        tg, chat = os.environ.get("TG_BOT_TOKEN"), os.environ.get("TG_CHAT_ID")
+        if tg and chat:
+            with open(Path(out) / "final.mp4", "rb") as f:
+                requests.post(f"https://api.telegram.org/bot{tg}/sendVideo", timeout=300,
+                              data={"chat_id": chat, "supports_streaming": "true",
+                                    "caption": ("📸 For Instagram (Share → Reels, paste the caption below)")[:1000]},
+                              files={"video": ("story.mp4", f, "video/mp4")})
+            telegram(caption(meta))
+        print("Instagram not connected yet; sent the video and caption to Telegram", flush=True)
+        return
     # keep the 60-day token alive: refreshing extends it (the token text stays usable)
     try:
         r = requests.get("https://graph.instagram.com/refresh_access_token",
