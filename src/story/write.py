@@ -318,10 +318,151 @@ Be harsh: most stories are a 5 or 6."""
         return True, "editor check skipped"
 
 
+PARTS = 3
+
+
+def series_prompt(past, seed, guidance, trends):
+    """Same rules as one story, but told as a 3-part series so viewers come back for the next part."""
+    base = prompt(past, seed, guidance, trends)
+    head = base.split("PICTURES:")[0]
+    head = head.replace("9-12 scenes, 110-150 words in total\n  (about 50 seconds when read aloud)",
+                        "8-11 scenes and 100-140 words PER PART\n  (about 45-50 seconds per part when read aloud)")
+    return head + f"""
+THIS IS A {PARTS}-PART SERIES (each part is its own Short, posted one day apart). Plan the WHOLE story first, then
+split it so each part is satisfying to watch but makes people NEED the next part. (The "proper ending" rules above
+apply to the LAST part only; parts 1-2 must end on cliffhangers.)
+- Part 1: scene 1 is exactly the rule. Setup + trouble starts. Last scene = a cliffhanger: a shocking reveal or an
+  impossible choice, said as a statement (not a question), e.g. "Then Mia's number hit zero."
+- Part 2: scene 1 = the rule again in a few words + one-line recap ("In this world, lies put bricks on your head. Leo
+  just told the biggest lie of his life."). Things get much worse, a big reveal, and a stronger cliffhanger at the end.
+- Part {PARTS}: scene 1 = short rule + recap. Climax, the twist, and a COMPLETE, satisfying ending following all the
+  ending rules above (last line must sound like an ending; no cliffhanger, no question).
+- Same characters (same ids) in every part.
+
+Return ONLY JSON:
+{{"rule": "In this world, ...", "series_name": "2-4 word name of this story, e.g. 'The Brick Liar'",
+ "ending": "one sentence: how part {PARTS} ends and why it is satisfying",
+ "title": "In This World, <short hook> <one emoji>" (max 50 chars, no hashtags, no part number),
+ "description": "one sentence teaser + question for comments", "mood": "funny|emotional|eerie|wholesome",
+ "characters": [...],
+ "parts": [{{"scenes": [{{"narration": "...", "setting": "...", "shot": "...", "focus": "<actor id>", "actors": [...],
+   "props": [...], "effect": "..."}}]}}, ... {PARTS} parts in total]}}"""
+
+
+def split_series(raw):
+    """Turn the writer's series JSON into one clean story per part."""
+    parts = [p for p in (raw.get("parts") or []) if isinstance(p, dict) and p.get("scenes")]
+    if len(parts) != PARTS:
+        raise ValueError(f"expected {PARTS} parts, got {len(parts)}")
+    name = re.sub(r"[^\w '&-]", "", str(raw.get("series_name") or "")).strip()[:40]
+    sid = re.sub(r"[^a-z0-9]+", "-", (name or str(raw.get("rule", ""))[:30]).lower()).strip("-") + "-" + \
+        format(random.randrange(16 ** 4), "04x")
+    out = []
+    for n, p in enumerate(parts, 1):
+        one = dict(raw, scenes=p["scenes"])
+        one.pop("parts", None)
+        st = clean(one)
+        if n > 1 and st["scenes"]:  # parts 2+ open with "rule + recap", not exactly the rule
+            first = p["scenes"][0] if isinstance(p["scenes"][0], dict) else {}
+            st["scenes"][0]["narration"] = re.sub(r"\s+", " ", str(first.get("narration", ""))).strip()[:220] \
+                or st["rule"]
+        base = re.sub(r"\(?part \d+\)?", "", st["title"], flags=re.I).strip()[:58]
+        st.update(title=f"{base} (Part {n})", series=sid, series_name=name or base, part=n, parts=PARTS)
+        out.append(st)
+    return out
+
+
+def series_ok(key, parts):
+    """Editor pass over the whole series: hooks, cliffhangers, and a real ending in the last part."""
+    last = parts[-1]["scenes"][-1]["narration"].strip().lower() if parts[-1]["scenes"] else ""
+    if not last or any(b in last for b in BAD_ENDINGS):
+        return False, "final part ends on a cliffhanger or question"
+    text = "\n\n".join(f"PART {k + 1}:\n" + "\n".join(s["narration"] for s in p["scenes"])
+                       for k, p in enumerate(parts))
+    ask = f"""You are a strict story editor for a {PARTS}-part YouTube Shorts series (each part ~50 seconds). Read it:
+{text}
+
+Answer ONLY JSON {{"complete": true/false, "score": 1-10, "hook": 1-10, "cliffhangers": 1-10, "boring": true/false,
+"reason": "short"}}.
+complete = the final part clearly resolves the main problem, the twist makes sense with the rule, and the last line
+closes the story. score = how gripping the whole series is. hook = how strongly part 1's first line stops a scrolling
+viewer. cliffhangers = how badly a viewer would want to search for the next part after parts 1 and 2 (each must end
+on a strong reveal or impossible choice). boring = predictable, slow, or a twist people would guess early.
+Be harsh: most series are a 5 or 6."""
+    try:
+        r = json.loads(call_gemini(key, ask, 0.2))
+        if isinstance(r, list):
+            r = r[0] if r else {}
+        ok = (bool(r.get("complete")) and int(r.get("score", 0)) >= 7 and int(r.get("hook", 7)) >= 7
+              and int(r.get("cliffhangers", 7)) >= 7 and not r.get("boring"))
+        return ok, (f"score {r.get('score')}, hook {r.get('hook')}, cliffhangers {r.get('cliffhangers')}, "
+                    f"boring {r.get('boring')}: {r.get('reason', '')}")
+    except Exception as e:
+        print("series check unavailable:", e, flush=True)
+        return True, "editor check skipped"
+
+
 def main():
     out = Path(sys.argv[1])
-    key = os.environ["GEMINI_API_KEY"]
     state = load_state()
+    queue = state.get("series_queue") or []
+    if queue:  # the next part of a series that is already running
+        story = queue[0]
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(story, indent=2, ensure_ascii=False))
+        print(f"next part: {story['title']}", flush=True)
+        return
+    key = os.environ["GEMINI_API_KEY"]
+    if os.environ.get("STORY_SERIES", "1") == "1" and os.environ.get("STORY_STYLE") != "pictures":
+        return main_series(out, key, state)
+    main_single(out, key, state)
+
+
+def main_series(out, key, state):
+    past = [s.get("rule", "") for s in state.get("stories", [])]
+    guidance = state.get("guidance", "")
+    trends = trending()
+    print(f"{len(trends)} trending stories for inspiration", flush=True)
+    last_err = None
+    for attempt in range(8):
+        seed = random.choice(SEEDS)
+        try:
+            raw = json.loads(call_gemini(key, series_prompt(past, seed, guidance, trends), 0.95))
+            if isinstance(raw, list):
+                raw = raw[0] if raw else {}
+            parts = split_series(raw if isinstance(raw, dict) else {})
+        except Exception as e:
+            last_err = e
+            print("series attempt failed:", e, flush=True)
+            continue
+        rule = parts[0]["rule"]
+        dup = too_similar(rule, past)
+        if dup:
+            print(f"too close to an old story ({dup}); trying again", flush=True)
+            past.append(rule)
+            continue
+        copy = too_similar(rule, [re.sub(r"\(\d[\d,]* views\)$", "", t) for t in trends])
+        if copy:
+            print(f"too close to a trending video ({copy}); trying again", flush=True)
+            continue
+        if not all(valid(p) for p in parts):
+            print("a part didn't fit the format; trying again", flush=True)
+            continue
+        good, why = series_ok(key, parts)
+        if not good and attempt < 7:
+            print("series rejected by editor (" + why + "); trying again", flush=True)
+            continue
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(parts[0], indent=2, ensure_ascii=False))
+        # the later parts wait here; post.py queues them only after part 1 is really on YouTube
+        (out.parent / "series_rest.json").write_text(json.dumps(parts[1:], indent=2, ensure_ascii=False))
+        print("rule:", rule, "| series:", parts[0]["series_name"], "|",
+              [len(p["scenes"]) for p in parts], "scenes per part | editor:", why, flush=True)
+        return
+    raise SystemExit(f"could not write a usable series: {last_err}")
+
+
+def main_single(out, key, state):
     past = [s.get("rule", "") for s in state.get("stories", [])]
     guidance = state.get("guidance", "")
     trends = trending()

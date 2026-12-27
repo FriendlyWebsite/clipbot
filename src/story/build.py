@@ -63,6 +63,8 @@ Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour,
 Style: Cap,{FONT_NAME},96,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,1,0,0,0,100,100,0,0,1,9,3,2,60,60,340,1
 Style: Hot,{FONT_NAME},96,&H0000E5FF,&H0000E5FF,&H00000000,&H96000000,1,0,0,0,100,100,0,0,1,9,3,2,60,60,340,1
 Style: Rule,{FONT_NAME},70,&H00FFFFFF,&H00FFFFFF,&H00000000,&HB4000000,1,0,0,0,100,100,0,0,3,14,0,8,70,70,170,1
+Style: Part,{FONT_NAME},58,&H00FFFFFF,&H00FFFFFF,&H000000E6,&H000000E6,1,0,0,0,100,100,0,0,3,16,0,8,70,70,120,1
+Style: Next,{FONT_NAME},104,&H00FFFFFF,&H00FFFFFF,&H000000E6,&H000000E6,1,0,0,0,100,100,0,0,3,26,0,5,60,60,0,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -72,6 +74,19 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     rule_end = timings["scenes"][0]["duration"] + 1.2 if timings["scenes"] else 4
     lines.append(f"Dialogue: 2,{ass_time(0)},{ass_time(rule_end)},Rule,,0,0,0,,{{\\fad(150,300)}}"
                  f"{esc(wrap(story['rule'].upper(), 24))}")
+    part, parts = story.get("part"), story.get("parts")
+    total_t = sum(sc["duration"] for sc in timings["scenes"])
+    if part and parts:
+        # a small red "PART 2/3" badge after the rule card, and a big "PART 3 >" card at the end to send viewers on
+        lines.append(f"Dialogue: 2,{ass_time(rule_end)},{ass_time(max(rule_end, total_t - 2.6))},Part,,0,0,0,,"
+                     f"PART {part}/{parts}")
+        if part < parts:
+            lines.append(f"Dialogue: 3,{ass_time(max(0, total_t - 2.6))},{ass_time(total_t + 0.5)},Next,,0,0,0,,"
+                         f"{{\\fad(120,0)\\fscx70\\fscy70\\t(0,200,\\fscx100\\fscy100)}}PART {part + 1} ➜\\N"
+                         f"{{\\fs56}}ON THE CHANNEL")
+        else:
+            lines.append(f"Dialogue: 3,{ass_time(max(0, total_t - 2.2))},{ass_time(total_t + 0.5)},Part,,0,0,0,,"
+                         f"{{\\fad(120,0)}}THE END")
     hot_words = {"never", "always", "every", "only", "nobody", "everyone", "forever", "died", "gone", "but",
                  "until", "then", "suddenly", "secret", "last", "first", "zero", "one"}
     for sc in timings["scenes"]:
@@ -174,8 +189,12 @@ def stage_assemble(out, py, t, fast, made="cinema"):
     tags = ["roblox", "roblox animation", "roblox story", "in this world", "animation", "story", "shorts"]
     desc = (f"{story.get('description', '')}\n\n{story['rule']}\n\nAn original Roblox-style animated story. "
             "New story every day!\n\n#robloxanimation #story #shorts")
+    if story.get("part"):
+        tags += ["in this world stories", f"part {story['part']}"]
     meta = {"title": story["title"][:95], "description": desc, "tags": tags, "rule": story["rule"],
-            "mood": story.get("mood"), "seconds": round(total, 1), "scenes": len(story["scenes"])}
+            "mood": story.get("mood"), "seconds": round(total, 1), "scenes": len(story["scenes"]),
+            "series": story.get("series"), "part": story.get("part"), "parts": story.get("parts"),
+            "series_name": story.get("series_name")}
     (out / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False))
     print("FINAL", out / "final.mp4", meta["seconds"], "s", flush=True)
 

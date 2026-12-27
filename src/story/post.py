@@ -101,6 +101,15 @@ def post(out):
                  "(YT_STORY_REFRESH_TOKEN secret missing). Ask Claude to connect it.\n\n" + meta["title"])
         return
     from googleapiclient.http import MediaFileUpload
+    series = meta.get("series")
+    posted = (state.get("series_posts") or {}).get(series, {}) if series else {}
+    if series:
+        links = "".join(f"\n▶ Part {k}: {u}" for k, u in sorted(posted.items(), key=lambda x: int(x[0])))
+        nxt = ("\n\n🔔 Part {} comes out tomorrow - subscribe so you don't miss it! Search \"{} part {}\"."
+               .format(meta["part"] + 1, meta.get("series_name") or "in this world stories", meta["part"] + 1)
+               if meta["part"] < meta["parts"] else "\n\n✅ This is the final part. Which part was your favourite?")
+        meta["description"] = (f"Part {meta['part']} of {meta['parts']} - {meta.get('series_name', '')}"
+                               f"{links}{nxt}\n\n" + meta["description"])
     body = {"snippet": {"title": meta["title"], "description": meta["description"], "tags": meta["tags"],
                         "categoryId": "1", "defaultLanguage": "en", "defaultAudioLanguage": "en"},
             "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False,
@@ -139,10 +148,49 @@ def post(out):
     now = datetime.now(timezone.utc)
     url = f"https://youtube.com/shorts/{vid}"
     state["stories"].append({"rule": meta["rule"], "title": meta["title"], "mood": meta.get("mood"),
+                             "series": meta.get("series"), "part": meta.get("part"),
                              "seconds": meta.get("seconds"), "video_id": vid, "url": url,
                              "publish_at": now.isoformat(), "views": None, "views_24h": None})
+    if series:
+        state.setdefault("series_posts", {}).setdefault(series, {})[str(meta["part"])] = url
+        rest = out / "series_rest.json"
+        if meta["part"] == 1 and rest.exists():
+            state["series_queue"] = json.loads(rest.read_text())
+        elif state.get("series_queue") and state["series_queue"][0].get("series") == series:
+            state["series_queue"].pop(0)
+        link_previous(yt, state, series, meta["part"], url)
+        pin_next_comment(yt, vid, meta)
     save_state(state)
     telegram(f"🎬 New story is live!\n{meta['title']}\n{url}")
+
+
+def link_previous(yt, state, series, part, url):
+    """Add 'Part N+1 is out' with a link to the previous part's description, so viewers can follow along."""
+    prev = next((s for s in state["stories"] if s.get("series") == series and s.get("part") == part - 1), None)
+    if not prev:
+        return
+    try:
+        v = yt.videos().list(part="snippet", id=prev["video_id"]).execute()["items"][0]
+        sn = v["snippet"]
+        if url not in sn.get("description", ""):
+            sn["description"] = f"▶ PART {part} IS OUT: {url}\n\n" + sn.get("description", "")
+            yt.videos().update(part="snippet", body={"id": prev["video_id"], "snippet": {
+                k: sn[k] for k in ("title", "description", "tags", "categoryId") if k in sn}}).execute()
+    except Exception as e:
+        print("couldn't link the previous part:", str(e)[:200], flush=True)
+
+
+def pin_next_comment(yt, vid, meta):
+    """Comment on the new part pointing to the next one (the owner can pin it with one tap)."""
+    if meta["part"] >= meta["parts"]:
+        return
+    text = (f"Part {meta['part'] + 1} comes out tomorrow! 🔔 Subscribe so you see it first. "
+            f"What do you think happens next?")
+    try:
+        yt.commentThreads().insert(part="snippet", body={"snippet": {"videoId": vid, "topLevelComment": {
+            "snippet": {"textOriginal": text}}}}).execute()
+    except Exception as e:
+        print("couldn't add the comment:", str(e)[:200], flush=True)
 
 
 if __name__ == "__main__":
