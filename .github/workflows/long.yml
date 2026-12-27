@@ -1,8 +1,8 @@
 name: Long Episode (8+ min, twice a week)
 
 on:
-  schedule:
-    - cron: "5 18 * * 3,6"   # Wed + Sat; done ~1.5-2 h later (~3-4 PM US Eastern), before the daily Short starts
+  # schedule: paused for now (Shorts only). To turn long episodes back on, restore:
+  #   - cron: "5 18 * * 3,6"   # Wed + Sat
   workflow_dispatch:
     inputs:
       post:
