@@ -170,12 +170,15 @@ def main(out):
     chap_txt = "\n".join(f"{stamp(tt)} {name}" for tt, name in clean) if len(clean) >= 3 else ""
     title = re.sub(r"\s+", " ", meta["title"]).strip()
     title = (title + (" | Full Story + Bonus" if used else " | Full Story"))[:100]
-    desc = (f"{meta.get('description', '')}\n\n{meta.get('rule', '')}\n\n"
+    md = meta.get("description", "")
+    first = md.split("\n\n")[0]
+    tags_line = next((ln for ln in md.splitlines()[::-1] if ln.startswith("#")), "#inthisworld #robloxanimation")
+    desc = (f"{first}\n\n{meta.get('rule', '')}\n\n"
             "An original Roblox-style animated story - this one is exclusive to this video!"
             + ("".join(f"\n🎁 Bonus: {b['title']}" for b in used)) +
             (f"\n\nChapters:\n{chap_txt}" if chap_txt else "") +
-            "\n\nNew stories every day on the channel 🔔\n#inthisworld #robloxanimation #animation #story")
-    ep = {"title": title, "description": desc[:4900], "tags": meta.get("tags", []) + ["full story", "animated story"],
+            f"\n\nNew stories every day on the channel - subscribe! 🔔\n{tags_line}")
+    ep = {"title": title, "description": desc[:4900], "tags": list(dict.fromkeys(meta.get("tags", []) + ["full story", "animated story"])),
           "rule": meta.get("rule"), "seconds": round(total, 1), "bonus": [
               {"series": b["series"], "title": b["title"], "ids": b["ids"]} for b in used]}
     (out / "episode.json").write_text(json.dumps(ep, indent=2, ensure_ascii=False))

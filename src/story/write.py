@@ -410,9 +410,10 @@ def long_prompt(past, seed, guidance, trends):
     """One longer story (about 5 minutes) told in chapters, for the 16:9 long video. Never posted as a Short."""
     head = prompt(past, seed, guidance, trends).split("PICTURES:")[0]
     head = head.replace("9-12 scenes, 110-150 words in total\n  (about 50 seconds when read aloud)",
-                        "7-10 scenes and 90-130 words PER CHAPTER\n  (about 45 seconds per chapter when read aloud)")
+                        "8-11 scenes and 120-160 words PER CHAPTER\n  (about 55-60 seconds per chapter when read aloud)")
     return head + f"""
-THIS IS A LONGER STORY FOR A NORMAL (16:9) YOUTUBE VIDEO, told in {CHAPTERS} CHAPTERS, about 5 minutes in total.
+THIS IS A LONGER STORY FOR A NORMAL (16:9) YOUTUBE VIDEO, told in EXACTLY {CHAPTERS} CHAPTERS, about 6 minutes in total.
+Use at least 4 different settings across the chapters so it never feels stuck in one room.
 It is exclusive to the long video, so it must be one of the best ideas you can come up with.
 - Chapter 1: scene 1 is exactly the rule. Hook hard and set up the hero, what they want, and the problem.
 - Each chapter flows straight into the next (no recaps); every chapter adds a new complication or reveal, and the
@@ -434,7 +435,7 @@ Return ONLY JSON:
 def merge_chapters(raw):
     """All chapters become one story; remember where each chapter starts (for title cards and YouTube chapters)."""
     chs = [c for c in (raw.get("chapters") or []) if isinstance(c, dict) and c.get("scenes")]
-    if len(chs) < CHAPTERS - 1:
+    if len(chs) < CHAPTERS:
         raise ValueError(f"expected {CHAPTERS} chapters, got {len(chs)}")
     parts = []
     for k, c in enumerate(chs):
@@ -481,7 +482,7 @@ def main_long(out, key, state):
             print(f"too close to another story ({dup}); trying again", flush=True)
             past.append(story["rule"])
             continue
-        if len(story["scenes"]) < 30:
+        if len(story["scenes"]) < 40 or sum(len(x["narration"].split()) for x in story["scenes"]) < 600:
             print("too short for a long video; trying again", flush=True)
             continue
         good, why = series_ok(key, parts)
