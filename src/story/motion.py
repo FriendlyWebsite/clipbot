@@ -246,19 +246,34 @@ def main_frames(story, timings, fdir, out, fast):
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
                            "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast",
                            "-crf", "18", "-pix_fmt", "yuv420p", str(out)], stdin=subprocess.PIPE)
-    t_total, f_done, prev, missing = 0.0, 0, None, 0
+    t_total, f_done, prev, missing, total = 0.0, 0, None, 0, 0
     n_sc = len(story["scenes"])
     for i, sc in enumerate(story["scenes"]):
         dur = timings["scenes"][i]["duration"] if not fast else min(timings["scenes"][i]["duration"], 0.5)
         t_total += dur
         n = int(round(t_total * FPS)) - f_done
         f_done += n
+        total += n
         frames = sorted((fdir / f"scene_{i:02d}").glob("frame_*.*"))
+        bynum = {}
+        for fp in frames:
+            try:
+                bynum[int(fp.stem.split("_")[-1])] = fp
+            except ValueError:
+                pass
+        nums = sorted(bynum)
         effect = sc.get("effect", "none")
         last = i == n_sc - 1
         for f in range(n):
             if frames:
-                img = cv2.imread(str(frames[min(f, len(frames) - 1)]), cv2.IMREAD_COLOR)
+                # use the frame with this exact number so voice and mouths stay in sync; if a machine ran out of
+                # time and a few frames are missing, hold the nearest earlier one (or the first one) instead
+                k = f + 1
+                if k not in bynum:
+                    missing += 1
+                    lower = [x for x in nums if x < k]
+                    k = lower[-1] if lower else nums[0]
+                img = cv2.imread(str(bynum[k] if bynum else frames[min(f, len(frames) - 1)]), cv2.IMREAD_COLOR)
                 img = cv2.cvtColor(cv2.resize(img, (W, H), interpolation=cv2.INTER_LANCZOS4), cv2.COLOR_BGR2RGB)
             else:
                 missing += 1
@@ -274,7 +289,9 @@ def main_frames(story, timings, fdir, out, fast):
             prev = img
         print(f"scene {i}: {len(frames)} frames rendered, {n} used", flush=True)
     ff.stdin.close()
-    if ff.wait() != 0 or missing > 24:
+    if missing:
+        print(f"note: {missing} of {total} frames were missing and were held from neighbours", flush=True)
+    if ff.wait() != 0 or missing > max(24, total // 4):
         raise SystemExit(f"video failed (missing frames: {missing})")
 
 
