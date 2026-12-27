@@ -112,60 +112,45 @@ def render_3d(story, timings, story_path, vdir, out, fast, py):
          out / "video.mp4"])
 
 
-def main():
-    out = Path(sys.argv[1])
-    fast = "--fast" in sys.argv
-    out.mkdir(parents=True, exist_ok=True)
-    py = sys.executable
-    t = time.time()
+def arg(name, default=None):
+    for a in sys.argv:
+        if a.startswith(f"--{name}="):
+            return a.split("=", 1)[1]
+    return default
+
+
+def stage_prep(out, py, t):
     story_path = out / "story.json"
     if "--story" in sys.argv:
         shutil.copy(sys.argv[sys.argv.index("--story") + 1], story_path)
     if not story_path.exists():
         run([py, HERE / "write.py", story_path])
-    story = json.loads(story_path.read_text())
     t = step("story", t)
-
     vdir = out / "voice"
     if not (vdir / "timings.json").exists():
         run([py, HERE / "voice.py", story_path, vdir, os.environ.get("STORY_VOICE", "en-US-AndrewNeural")])
-    timings = json.loads((vdir / "timings.json").read_text())
-    t = step("voice", t)
+    return step("voice", t)
 
-    # style "anim" (default): animated 3D characters on AI-drawn backgrounds
-    # style "pictures": AI-drawn shots with camera moves; the full 3D sets are always the last backup
-    style = os.environ.get("STORY_STYLE", "anim")
-    made = None
-    if os.environ.get("CF_ACCOUNT_ID") or "--pictures" in sys.argv:
-        try:
-            if style == "pictures":
-                run([py, HERE / "draw.py", story_path, out / "pictures"])
-                t = step("pictures", t)
-                run([py, HERE / "motion.py", story_path, vdir / "timings.json", out / "pictures", out / "video.mp4"]
-                    + (["--fast"] if fast else []))
-            else:
-                run([py, HERE / "draw.py", story_path, out / "pictures", "--backgrounds"])
-                t = step("backgrounds", t)
-                run([py, HERE / "animate.py", story_path, vdir / "timings.json", out / "frames", "--overlay"]
-                    + (["--fast"] if fast else []))
-                t = step("animation", t)
-                run([py, HERE / "motion.py", story_path, vdir / "timings.json", out / "pictures", out / "video.mp4",
-                     "--overlay", out / "frames"] + (["--fast"] if fast else []))
-            made = style
-            t = step("compose", t)
-        except Exception as e:
-            print("AI backgrounds/pictures failed, using the full 3D sets instead:", e, flush=True)
-    if not made:
-        render_3d(story, timings, story_path, vdir, out, fast, py)
-        made = "3d"
-        t = step("animation", t)
-    pictures_ok = made == "pictures"
+
+def stage_render(out, py, t, fast, shard=None):
+    """style "cinema" (default): real 3D sets + realistic light + directed camera, rendered on several machines."""
+    run([py, HERE / "animate.py", out / "story.json", out / "voice" / "timings.json", out / "frames", "--cinema"]
+        + ([f"--shard={shard}"] if shard else []) + (["--fast"] if fast else []))
+    return step("render", t)
+
+
+def stage_assemble(out, py, t, fast, made="cinema"):
+    story = json.loads((out / "story.json").read_text())
+    vdir = out / "voice"
+    timings = json.loads((vdir / "timings.json").read_text())
+    if made == "cinema":
+        run([py, HERE / "motion.py", out / "story.json", vdir / "timings.json", out / "video.mp4", "--frames",
+             out / "frames"] + (["--fast"] if fast else []))
+        t = step("compose", t)
     (out / "style.txt").write_text(made)
-    n_sc = len(timings["scenes"])
+    pictures_ok = made == "pictures"
     total = (sum(sc["duration"] for sc in timings["scenes"]) if not fast else
              sum(min(sc["duration"], 1.5 if pictures_ok else 0.5) for sc in timings["scenes"]))
-    t = step("video", t)
-
     # narration track with each scene's line padded to the scene length
     inputs, filt = [], []
     for i, sc in enumerate(timings["scenes"]):
@@ -180,14 +165,12 @@ def main():
          "[0][duck]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[a]",
          "-map", "[a]", "-ar", "44100", out / "mix.wav"])
     t = step("audio", t)
-
     captions(story, timings, out / "captions.ass")
     run(["ffmpeg", "-y", "-loglevel", "error", "-i", out / "video.mp4", "-i", out / "mix.wav",
          "-vf", f"ass={out / 'captions.ass'}", "-c:v", "libx264", "-preset", "medium", "-crf", "20",
          "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart",
          out / "final.mp4"])
     t = step("final", t)
-
     tags = ["roblox", "roblox animation", "roblox story", "in this world", "animation", "story", "shorts"]
     desc = (f"{story.get('description', '')}\n\n{story['rule']}\n\nAn original Roblox-style animated story. "
             "New story every day!\n\n#robloxanimation #story #shorts")
@@ -195,6 +178,54 @@ def main():
             "mood": story.get("mood"), "seconds": round(total, 1), "scenes": len(story["scenes"])}
     (out / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False))
     print("FINAL", out / "final.mp4", meta["seconds"], "s", flush=True)
+
+
+def main():
+    """python build.py OUT [--stage=prep|render|assemble|all] [--shard=K/N] [--fast] [--story FILE]"""
+    out = Path(sys.argv[1])
+    fast = "--fast" in sys.argv
+    out.mkdir(parents=True, exist_ok=True)
+    py = sys.executable
+    t = time.time()
+    stage = arg("stage", "all")
+    if stage in ("prep", "all"):
+        t = stage_prep(out, py, t)
+    if stage == "render":
+        stage_render(out, py, t, fast, arg("shard"))
+        return
+    if stage == "assemble":
+        stage_assemble(out, py, t, fast)
+        return
+    if stage != "all":
+        return
+    story_path = out / "story.json"
+    story = json.loads(story_path.read_text())
+    vdir = out / "voice"
+    timings = json.loads((vdir / "timings.json").read_text())
+    style = os.environ.get("STORY_STYLE", "cinema")
+    made = None
+    try:
+        if style == "cinema":
+            t = stage_render(out, py, t, fast)
+            made = "cinema"
+        elif style == "pictures":
+            run([py, HERE / "draw.py", story_path, out / "pictures"])
+            run([py, HERE / "motion.py", story_path, vdir / "timings.json", out / "pictures", out / "video.mp4"]
+                + (["--fast"] if fast else []))
+            made = "pictures"
+        elif style == "anim":
+            run([py, HERE / "draw.py", story_path, out / "pictures", "--backgrounds"])
+            run([py, HERE / "animate.py", story_path, vdir / "timings.json", out / "frames", "--overlay"]
+                + (["--fast"] if fast else []))
+            run([py, HERE / "motion.py", story_path, vdir / "timings.json", out / "pictures", out / "video.mp4",
+                 "--overlay", out / "frames"] + (["--fast"] if fast else []))
+            made = "anim"
+    except Exception as e:
+        print(f"style {style} failed, using the simple 3D sets instead:", e, flush=True)
+    if not made:
+        render_3d(story, timings, story_path, vdir, out, fast, py)
+        made = "3d"
+    stage_assemble(out, py, t, fast, made)
 
 
 if __name__ == "__main__":

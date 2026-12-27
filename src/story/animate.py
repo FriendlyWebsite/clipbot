@@ -5,6 +5,7 @@ Usage: python src/story/animate.py story.json timings.json out_dir [--fast]
   timings.json : {"scenes": [{"duration": seconds}, ...]}
 Writes out_dir/scene_XX/frame_####.png (transparent background) + out_dir/scene_XX/sky.png
 """
+import hashlib
 import json
 import math
 import os
@@ -45,7 +46,9 @@ def mat(color, name=None):
     rgba = hex2rgba(color) if isinstance(color, str) else color
     m = bpy.data.materials.new(name or f"m{len(_MATS)}")
     m.use_nodes = True
-    m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = rgba
+    bs = m.node_tree.nodes["Principled BSDF"]
+    bs.inputs["Base Color"].default_value = rgba
+    bs.inputs["Roughness"].default_value = 0.42
     m.diffuse_color = rgba
     _MATS[key] = m
     return m
@@ -317,6 +320,9 @@ class Character:
         obj.keyframe_insert(path, frame=frame)
 
 
+OVERLAY = False  # set per render: characters on AI backgrounds keep their faces towards the camera
+
+
 def angle_of(facing):
     return {"camera": 0.0, "left": -math.pi / 2, "right": math.pi / 2, "away": math.pi,
             "each_other": 0.0}.get(facing, 0.0)
@@ -346,7 +352,8 @@ def animate(ch, action, n, x0, x1, facing, partner_dx=0.0):
             if action == "carry":
                 arm_l = arm_r = -1.2
             if x1 != x0:
-                face = math.pi / 2 if x1 > x0 else -math.pi / 2
+                turn = 0.95 if OVERLAY else math.pi / 2
+                face = turn if x1 > x0 else -turn
         elif action == "run":
             s2 = math.sin(t * 2 * math.pi * 2.8)
             leg_l, leg_r = 0.9 * s2, -0.9 * s2
@@ -354,7 +361,8 @@ def animate(ch, action, n, x0, x1, facing, partner_dx=0.0):
             z = abs(s2) * 0.25
             body_rx = -0.15
             if x1 != x0:
-                face = math.pi / 2 if x1 > x0 else -math.pi / 2
+                turn = 0.95 if OVERLAY else math.pi / 2
+                face = turn if x1 > x0 else -turn
         elif action == "jump":
             ph = (t * 1.2) % 1.0
             z = max(0.0, math.sin(ph * math.pi)) * 2.2
@@ -620,9 +628,11 @@ def prop(p, actors, n):
     label = str(p.get("label", ""))[:28]
     if t in ("label_above", "number_above", "counter") and target:
         path = text_texture(label or "?", TEX / f"lbl_{abs(hash(label))}.png", fg=(255, 255, 120, 255))
-        o = plane_with_texture("label", path, 2.8, 1.4, (0, -0.4, 6.25))
-        o.parent = target.root
-        o.location = (0, -0.4, 6.25)
+        o = plane_with_texture("label", path, 2.8, 1.4, (0, -0.4, 7.0))
+        c = o.constraints.new("COPY_LOCATION")  # follows the character but keeps facing the viewer
+        c.target = target.root
+        c.use_offset = True
+        o.location = (0, -0.4, 7.0 * target.scale)
         return [o]
     objs = []
     for i in range(count):
@@ -709,11 +719,12 @@ def particles(kind, n):
     rnd = random.Random(7)
     cols = {"confetti": ["#ef4444", "#facc15", "#22c55e", "#3b82f6", "#a855f7"], "rain": ["#93c5fd"],
             "snow": ["#ffffff"], "sparkle": ["#fde047"], "smoke": ["#9ca3af"], "money": ["#22c55e"]}
-    count = 70 if kind in ("rain", "snow", "confetti") else 30
+    count = 160 if kind == "snow" else 70 if kind in ("rain", "confetti") else 30
     for i in range(count):
         c = rnd.choice(cols.get(kind, ["#ffffff"]))
-        x, y = rnd.uniform(-9, 9), rnd.uniform(-3, 6)
-        size = (0.06, 0.06, 0.9) if kind == "rain" else (0.3, 0.3, 0.3) if kind != "money" else (0.8, 0.05, 0.4)
+        x, y = rnd.uniform(-12, 12), rnd.uniform(-12, 8) if kind in ("snow", "rain") else rnd.uniform(-3, 6)
+        size = ((0.05, 0.05, 0.9) if kind == "rain" else (0.11, 0.11, 0.11) if kind == "snow"
+                else (0.3, 0.3, 0.3) if kind != "money" else (0.8, 0.05, 0.4))
         o = box("p", size, (x, y, 14), c)
         speed = rnd.uniform(10, 16) if kind == "rain" else rnd.uniform(2, 4)
         start = rnd.uniform(0, 1.5)
@@ -777,7 +788,7 @@ def camera(shot, focus_x, n, effect, overlay=False):
         "low": (10, 1.2, 4.0, 26), "overhead": (9, 20, 1.0, 24), "two_shot": (13, 4.5, 3.2, 28),
     }
     if overlay:  # eye level so the characters sit naturally in an AI-drawn background
-        presets = {"wide": (17, 3.4, 3.4, 30), "medium": (12, 3.4, 3.4, 32), "closeup": (7.0, 4.3, 4.3, 38),
+        presets = {"wide": (17, 3.4, 3.4, 30), "medium": (12, 3.4, 3.4, 32), "closeup": (8.2, 4.1, 4.0, 36),
                    "low": (11, 1.6, 3.6, 30), "overhead": (12, 3.4, 3.4, 32), "two_shot": (14, 3.4, 3.4, 30)}
     dist, hgt, lz, lens = presets.get(shot, presets["medium"])
     cd.lens = lens
@@ -817,8 +828,10 @@ def hex2rgb8(h):
 
 
 # ---------------------------------------------------------------- scene
-def render_scene(i, scene, chars, duration, out_dir, fast=False, overlay=False, words=()):
-    global _MATS
+def render_scene(i, scene, chars, duration, out_dir, fast=False, overlay=False, words=(), cinema=False, n_scenes=1,
+                 seed=0, frames=None):
+    global _MATS, OVERLAY
+    OVERLAY = overlay or cinema
     bpy.ops.wm.read_factory_settings(use_empty=True)
     _MATS = {}
     sc = bpy.context.scene
@@ -857,7 +870,37 @@ def render_scene(i, scene, chars, duration, out_dir, fast=False, overlay=False, 
         sc.display.render_aa = "8" if not fast else "FXAA"
 
     setting = scene.get("setting") if scene.get("setting") in SETTINGS else "street"
-    top, bottom = ("#000000", "#000000") if overlay else build_set(setting)
+    effect = scene.get("effect", "none")
+    world_info = None
+    if cinema:  # real 3D set, realistic light, directed camera
+        import world
+        sc.render.engine = "CYCLES"
+        cy = sc.cycles
+        cy.device = "CPU"
+        cy.samples = 10 if fast else int(os.environ.get("STORY_SAMPLES", "20"))
+        cy.use_adaptive_sampling = True
+        cy.use_denoising = True
+        try:
+            cy.denoiser = "OPENIMAGEDENOISE"
+        except TypeError:
+            pass
+        cy.max_bounces, cy.diffuse_bounces, cy.glossy_bounces, cy.transmission_bounces = 4, 2, 2, 2
+        sc.render.film_transparent = False
+        sc.render.image_settings.file_format = "JPEG"
+        sc.render.image_settings.color_mode = "RGB"
+        sc.render.image_settings.quality = 93
+        sc.view_settings.view_transform = "AgX" if "AgX" in [t.identifier for t in type(sc.view_settings).bl_rna.properties["view_transform"].enum_items] else "Filmic"
+        try:
+            sc.view_settings.look = "AgX - Medium High Contrast" if sc.view_settings.view_transform == "AgX" else "Medium High Contrast"
+        except TypeError:
+            pass
+        sc.render.resolution_x, sc.render.resolution_y = (360, 640) if fast else (540, 960)
+        world_info = world.build(setting, night=effect == "night", snow=effect == "snow", rain=effect == "rain",
+                                 seed=seed * 31 + i)
+        sc.render.use_persistent_data = True
+        top, bottom = "#000000", "#000000"
+    else:
+        top, bottom = ("#000000", "#000000") if overlay else build_set(setting)
     actors = {}
     acts = [a for a in scene.get("actors", []) if a.get("id") in chars][:4]
     xs = {"left": -2.3, "center": 0.0, "right": 2.3, "far_left": -4.4, "far_right": 4.4}
@@ -873,12 +916,20 @@ def render_scene(i, scene, chars, duration, out_dir, fast=False, overlay=False, 
         action = a.get("action") if a.get("action") in ACTIONS else "idle"
         facing = a.get("facing", "camera")
         if facing == "each_other":
-            facing_a = math.pi / 2 * (1 if x0 < 0 else -1) * 0.6
+            facing_a = math.pi / 2 * (1 if x0 < 0 else -1) * (0.32 if overlay or cinema else 0.6)
         else:
             facing_a = angle_of(facing)
+            if (overlay or cinema) and facing in ("left", "right"):
+                facing_a = math.copysign(0.6, facing_a)
         x1 = x0
         if action in ("walk", "run", "push", "carry"):
-            x1 = x0 + (4.5 if action != "run" else 7.0) * (1 if x0 <= 0 else -1)
+            dirn = 1 if x0 <= 0 else -1
+            if overlay or cinema:  # stay in frame: cross the middle instead of walking off the side
+                span = 3.4 if action == "run" else 2.6
+                x0 = max(-2.4, min(2.4, x0 - dirn * span / 2))
+                x1 = x0 + dirn * span
+            else:
+                x1 = x0 + (4.5 if action != "run" else 7.0) * dirn
         ch.place(x0, 0.0, facing_a)
         partner_dx = 0.0
         if action == "hug" and len(acts) > 1:
@@ -892,7 +943,6 @@ def render_scene(i, scene, chars, duration, out_dir, fast=False, overlay=False, 
             prop(p, actors, n)
         except Exception as e:
             print("prop failed:", p, e)
-    effect = scene.get("effect", "none")
     if effect in ("rain", "snow", "confetti", "sparkle", "smoke", "money") and not overlay:
         particles(effect, n)
     if effect == "night" and setting not in ("city_night", "space"):
@@ -907,13 +957,18 @@ def render_scene(i, scene, chars, duration, out_dir, fast=False, overlay=False, 
         spread = max(group_x) - min(group_x)
         if spread > 3 and shot in ("closeup", "medium"):
             shot = "two_shot"
-    cam = camera(shot, fx, n, effect, overlay)
+    if cinema:
+        import world
+        world.direct(scene, actors, n, i, n_scenes, effect, (world_info or {}).get("kind", "outdoor"), seed)
+        cam = sc.camera
+    else:
+        cam = camera(shot, fx, n, effect, overlay)
 
     d = Path(out_dir) / f"scene_{i:02d}"
     d.mkdir(parents=True, exist_ok=True)
-    if not overlay:
+    if not overlay and not cinema:
         sky_image(top, bottom, d / "sky.png")
-    else:  # where each character's feet are on screen, frame by frame (for ground shadows)
+    elif overlay:  # where each character's feet are on screen, frame by frame (for ground shadows)
         from bpy_extras.object_utils import world_to_camera_view
         import mathutils
         feet = []
@@ -929,6 +984,8 @@ def render_scene(i, scene, chars, duration, out_dir, fast=False, overlay=False, 
             feet.append(row)
         (d / "feet.json").write_text(json.dumps(feet))
     sc.render.filepath = str(d / "frame_")
+    if frames:  # only this machine's share of the frames (parallel rendering)
+        sc.frame_start, sc.frame_end = frames
     bpy.ops.render.render(animation=True)
     return n
 
@@ -939,19 +996,38 @@ def main():
     out = Path(sys.argv[3])
     fast = "--fast" in sys.argv
     overlay = "--overlay" in sys.argv
+    cinema = "--cinema" in sys.argv
     only = None
     for a in sys.argv:
         if a.startswith("--only="):
             only = {int(x) for x in a.split("=")[1].split(",")}
     chars = {c["id"]: c for c in story.get("characters", []) if c.get("id")}
+    shard = None
+    for a in sys.argv:
+        if a.startswith("--shard="):
+            k, total = (int(x) for x in a.split("=")[1].split("/"))
+            durs = [min(t["duration"], 0.5) if fast else t["duration"] for t in timings["scenes"]]
+            counts = [max(12, int(round(d * FPS))) for d in durs]
+            allf = [(i, f) for i, c in enumerate(counts) for f in range(1, c + 1)]
+            per = -(-len(allf) // total)
+            mine = allf[k * per:(k + 1) * per]
+            shard = {}
+            for i, f in mine:
+                lo, hi = shard.get(i, (f, f))
+                shard[i] = (min(lo, f), max(hi, f))
+            print(f"shard {k}/{total}: {len(mine)} of {len(allf)} frames, scenes {sorted(shard)}", flush=True)
     for i, scene in enumerate(story["scenes"]):
         if only is not None and i not in only:
+            continue
+        if shard is not None and i not in shard:
             continue
         dur = timings["scenes"][i]["duration"]
         if fast:
             dur = min(dur, 0.5)
         words = timings["scenes"][i].get("words", [])
-        n = render_scene(i, scene, chars, dur, out, fast, overlay, words)
+        n = render_scene(i, scene, chars, dur, out, fast, overlay, words, cinema, len(story["scenes"]),
+                         int(hashlib.md5(story.get("rule", "").encode()).hexdigest()[:6], 16) % 1000,
+                         shard.get(i) if shard is not None else None)
         print(f"scene {i}: {n} frames", flush=True)
 
 

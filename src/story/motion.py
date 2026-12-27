@@ -239,8 +239,51 @@ def main_overlay(story, timings, pdir, odir, out, fast):
         raise SystemExit("video encoding failed")
 
 
+def main_frames(story, timings, fdir, out, fast):
+    """Finished 3D frames (camera, light and weather already rendered): upscale, transitions, vignette, encode."""
+    W, H = (540, 960) if fast else (1080, 1920)
+    vig = vignette(W, H)
+    ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
+                           "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast",
+                           "-crf", "18", "-pix_fmt", "yuv420p", str(out)], stdin=subprocess.PIPE)
+    t_total, f_done, prev, missing = 0.0, 0, None, 0
+    n_sc = len(story["scenes"])
+    for i, sc in enumerate(story["scenes"]):
+        dur = timings["scenes"][i]["duration"] if not fast else min(timings["scenes"][i]["duration"], 0.5)
+        t_total += dur
+        n = int(round(t_total * FPS)) - f_done
+        f_done += n
+        frames = sorted((fdir / f"scene_{i:02d}").glob("frame_*.*"))
+        effect = sc.get("effect", "none")
+        last = i == n_sc - 1
+        for f in range(n):
+            if frames:
+                img = cv2.imread(str(frames[min(f, len(frames) - 1)]), cv2.IMREAD_COLOR)
+                img = cv2.cvtColor(cv2.resize(img, (W, H), interpolation=cv2.INTER_LANCZOS4), cv2.COLOR_BGR2RGB)
+            else:
+                missing += 1
+                img = prev.copy() if prev is not None else np.zeros((H, W, 3), np.uint8)
+            img = cv2.multiply(img, vig, scale=1 / 255)
+            if f < 3 and prev is not None and i > 0:
+                img = cv2.addWeighted(prev, 1 - (f + 1) / 4, img, (f + 1) / 4, 0)
+            if effect == "flash" and f < 8:
+                img = cv2.addWeighted(img, f / 8, np.full_like(img, 255), 1 - f / 8, 0)
+            if last and f >= n - 12:
+                img = cv2.addWeighted(img, (n - f) / 12, np.zeros_like(img), 1 - (n - f) / 12, 0)
+            ff.stdin.write(img.tobytes())
+            prev = img
+        print(f"scene {i}: {len(frames)} frames rendered, {n} used", flush=True)
+    ff.stdin.close()
+    if ff.wait() != 0 or missing > 24:
+        raise SystemExit(f"video failed (missing frames: {missing})")
+
+
 def main():
     story = json.loads(Path(sys.argv[1]).read_text())
+    if "--frames" in sys.argv:
+        k = sys.argv.index("--frames")
+        return main_frames(story, json.loads(Path(sys.argv[2]).read_text()), Path(sys.argv[k + 1]),
+                           Path(sys.argv[3]), "--fast" in sys.argv)
     if "--overlay" in sys.argv:
         k = sys.argv.index("--overlay")
         return main_overlay(story, json.loads(Path(sys.argv[2]).read_text()), Path(sys.argv[3]),
