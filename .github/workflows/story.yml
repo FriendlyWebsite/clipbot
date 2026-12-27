@@ -84,8 +84,10 @@ jobs:
           name: prep
           path: out/
       - name: Render my share of the frames
+        timeout-minutes: 105  # stop in time to still upload what was rendered (gaps get filled when stitching)
         run: python src/story/build.py out --stage=render --shard=${{ matrix.shard }}/${{ env.SHARDS }}
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: frames-${{ matrix.shard }}
           path: out/frames/
