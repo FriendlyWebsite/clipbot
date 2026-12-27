@@ -487,12 +487,65 @@ def main_long(out, key, state):
         if not good and attempt < 7:
             print("long story rejected by editor (" + why + "); trying again", flush=True)
             continue
+        apply_seo(story, seo(key, story, trends, "long"))
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(story, indent=2, ensure_ascii=False))
         print("rule:", story["rule"], "|", len(story["scenes"]), "scenes in", len(story["chapters"]),
               "chapters | editor:", why, flush=True)
         return
     raise SystemExit(f"could not write a usable long story: {last_err}")
+
+
+def seo(key, story, trends, kind="short"):
+    """Search + recommendation metadata: a clickable title with the words people search, a description whose first
+    lines carry the keywords, 3 hashtags and ~15 tags. Falls back to safe defaults if the AI call fails."""
+    base_tags = ["in this world", "in this world roblox", "roblox animation", "roblox story", "animated story",
+                 "story time", "in this world stories"]
+    plot = " ".join(s["narration"] for s in story["scenes"])[:1500]
+    ask = f"""You are a YouTube growth expert for animated "In this world..." Roblox-style story {'Shorts' if kind == 'short' else 'videos'}
+(US audience). Write the metadata that makes this video show up in search AND get recommended.
+Rule: {story['rule']}
+Story: {plot}
+Current title: {story['title']}
+Popular videos in this niche right now: {json.dumps(list(trends)[:10])}
+
+Rules: the title must stay under 60 characters, start with "In This World" or a strong hook, contain 1 emoji, use words
+people actually search (what the rule is about), and create curiosity without lying. No clickbait words like "shocking".
+The description's first line must repeat the main keywords naturally. Tags: mix exact search phrases (2-4 words)
+about this story's topic with niche phrases. Hashtags: 3, the most searched ones for this niche.
+Return ONLY JSON {{"title": "...", "description": "2-3 short lines", "tags": ["...15 tags"], "hashtags": ["#a", "#b", "#c"]}}"""
+    out = {"title": story["title"], "description": story.get("description", ""), "tags": [], "hashtags":
+           ["#inthisworld", "#robloxanimation", "#shorts" if kind == "short" else "#animation"]}
+    try:
+        r = json.loads(call_gemini(key, ask, 0.6))
+        if isinstance(r, list):
+            r = r[0] if r else {}
+        t = re.sub(r"#\w+", "", str(r.get("title") or "")).strip()
+        if 10 <= len(t) <= 70:
+            out["title"] = t
+        if str(r.get("description") or "").strip():
+            out["description"] = str(r["description"]).strip()[:600]
+        out["tags"] = [re.sub(r"[<>#,]", "", str(x)).strip()[:40] for x in (r.get("tags") or []) if str(x).strip()][:18]
+        tags_h = [h if str(h).startswith("#") else "#" + str(h) for h in (r.get("hashtags") or [])]
+        if tags_h:
+            out["hashtags"] = [re.sub(r"[^#\w]", "", h)[:30] for h in tags_h][:3]
+    except Exception as e:
+        print("seo pass skipped:", e, flush=True)
+    seen, tags = set(), []
+    for x in out["tags"] + base_tags:
+        if x.lower() not in seen and sum(len(y) + 1 for y in tags) + len(x) < 480:  # YouTube's 500-char tag limit
+            seen.add(x.lower())
+            tags.append(x)
+    out["tags"] = tags
+    return out
+
+
+def apply_seo(story, s, part=None):
+    story["seo"] = dict(s)
+    if part:
+        story["seo"]["title"] = (re.sub(r"\(?part \d+\)?", "", s["title"], flags=re.I).strip()[:58] + f" (Part {part})")
+    story["title"] = story["seo"]["title"]
+    return story
 
 
 def main():
@@ -547,6 +600,9 @@ def main_series(out, key, state):
         if not good and attempt < 7:
             print("series rejected by editor (" + why + "); trying again", flush=True)
             continue
+        meta_seo = seo(key, parts[0], trends, "short")
+        for p in parts:
+            apply_seo(p, meta_seo, p["part"])
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(parts[0], indent=2, ensure_ascii=False))
         # the later parts wait here; post.py queues them only after part 1 is really on YouTube

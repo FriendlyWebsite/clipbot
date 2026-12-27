@@ -207,10 +207,14 @@ def stage_assemble(out, py, t, fast, made="cinema"):
          out / "final.mp4"])
     t = step("final", t)
     tags = ["roblox", "roblox animation", "roblox story", "in this world", "animation", "story", "shorts"]
-    desc = (f"{story.get('description', '')}\n\n{story['rule']}\n\nAn original Roblox-style animated story. "
-            "New story every day!\n\n#robloxanimation #story #shorts")
+    sp = story.get("seo") or {}
+    hashtags = " ".join(sp.get("hashtags") or ["#inthisworld", "#robloxanimation", "#shorts"])
+    desc = (f"{sp.get('description') or story.get('description', '')}\n\n{story['rule']}\n\n"
+            "An original Roblox-style animated story. New story every day - subscribe! 🔔\n\n" + hashtags)
+    if sp.get("tags"):
+        tags = list(sp["tags"])
     if story.get("part"):
-        tags += ["in this world stories", f"part {story['part']}"]
+        tags += [f"part {story['part']}"]
     meta = {"title": story["title"][:95], "description": desc, "tags": tags, "rule": story["rule"],
             "mood": story.get("mood"), "seconds": round(total, 1), "scenes": len(story["scenes"]),
             "series": story.get("series"), "part": story.get("part"), "parts": story.get("parts"),

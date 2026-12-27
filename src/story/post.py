@@ -108,8 +108,9 @@ def post(out):
         nxt = ("\n\n🔔 Part {} comes out tomorrow - subscribe so you don't miss it! Search \"{} part {}\"."
                .format(meta["part"] + 1, meta.get("series_name") or "in this world stories", meta["part"] + 1)
                if meta["part"] < meta["parts"] else "\n\n✅ This is the final part. Which part was your favourite?")
-        meta["description"] = (f"Part {meta['part']} of {meta['parts']} - {meta.get('series_name', '')}"
-                               f"{links}{nxt}\n\n" + meta["description"])
+        head, _, rest = meta["description"].partition("\n\n")  # keep the keyword-rich lines first (search)
+        meta["description"] = (f"{head}\n\nPart {meta['part']} of {meta['parts']} - {meta.get('series_name', '')}"
+                               f"{links}{nxt}\n\n{rest}")
     body = {"snippet": {"title": meta["title"], "description": meta["description"], "tags": meta["tags"],
                         "categoryId": "1", "defaultLanguage": "en", "defaultAudioLanguage": "en"},
             "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False,
