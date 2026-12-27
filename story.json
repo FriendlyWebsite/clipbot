@@ -1,0 +1,930 @@
+{
+  "rule": "In this world, every memory you forget turns into a physical glass bead you must swallow back.",
+  "title": "In This World, Forgotten Memories Turn Into Glass Beads 🔮",
+  "description": "Leo has to swallow a heavy glass bead every time he forgets something important. Can he save his last happy memory before it shatters forever?",
+  "mood": "emotional",
+  "ending": "Leo realizes he never forgot his late sister at all because his heart kept every single memory safe from the start.",
+  "characters": [
+    {
+      "id": "leo",
+      "name": "Leo",
+      "skin": "#ffdbac",
+      "shirt": "#3498db",
+      "pants": "#2c3e50",
+      "hair": "#4a2511",
+      "hair_style": "spiky",
+      "accessory": null,
+      "look": "boy avatar, spiky brown hair, blue shirt, dark pants",
+      "size": 1.0
+    },
+    {
+      "id": "maya",
+      "name": "Maya",
+      "skin": "#ffdbac",
+      "shirt": "#e74c3c",
+      "pants": "#95a5a6",
+      "hair": "#f1c40f",
+      "hair_style": "long",
+      "accessory": null,
+      "look": "girl avatar, long blonde hair, red shirt, grey pants",
+      "size": 1.0
+    },
+    {
+      "id": "elder",
+      "name": "Elder",
+      "skin": "#bdc3c7",
+      "shirt": "#7f8c8d",
+      "pants": "#2c3e50",
+      "hair": "#ecf0f1",
+      "hair_style": "bun",
+      "accessory": "glasses",
+      "look": "old avatar, grey bun hair, grey robes, glasses",
+      "size": 1.1
+    }
+  ],
+  "scenes": [
+    {
+      "shots": [],
+      "narration": "In this world, every memory you forget turns into a physical glass bead you must swallow back.",
+      "setting": "house",
+      "shot": "wide",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "idle",
+          "emotion": "sad",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [
+        {
+          "type": "label_above",
+          "on": "leo",
+          "pos": "center",
+          "count": 1,
+          "label": "Rule: Forgotten = Bead"
+        },
+        {
+          "type": "box",
+          "on": null,
+          "pos": "right",
+          "count": 3,
+          "label": ""
+        }
+      ],
+      "effect": "none"
+    },
+    {
+      "shots": [],
+      "narration": "Leo stares at a jar of heavy blue glass on his desk. Each bead represents something he lost from his mind.",
+      "setting": "bedroom",
+      "shot": "medium",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "idle",
+          "emotion": "worried",
+          "pos": "left",
+          "facing": "right"
+        }
+      ],
+      "props": [
+        {
+          "type": "box",
+          "on": null,
+          "pos": "right",
+          "count": 1,
+          "label": "Memories"
+        }
+      ],
+      "effect": "none"
+    },
+    {
+      "shots": [],
+      "narration": "He desperately wants to keep the memory of his sister Maya safe. But his mind keeps slipping every single day.",
+      "setting": "bedroom",
+      "shot": "closeup",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "cry",
+          "emotion": "sad",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [],
+      "effect": "sparkle"
+    },
+    {
+      "shots": [],
+      "narration": "Suddenly, a bright glowing blue bead appears right on his table with a loud pop sound.",
+      "setting": "bedroom",
+      "shot": "medium",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "shocked",
+          "emotion": "scared",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [
+        {
+          "type": "coin",
+          "on": null,
+          "pos": "right",
+          "count": 1,
+          "label": "Lost Memory"
+        }
+      ],
+      "effect": "flash"
+    },
+    {
+      "shots": [],
+      "narration": "Leo gasps as he realizes he just forgot what Maya's favorite song sounded like.",
+      "setting": "bedroom",
+      "shot": "closeup",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "scared",
+          "emotion": "crying",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [],
+      "effect": "none"
+    },
+    {
+      "shots": [],
+      "narration": "The harsh rule of the world demands he swallow the bead immediately to balance his mind.",
+      "setting": "bedroom",
+      "shot": "wide",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "kneel",
+          "emotion": "sad",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [
+        {
+          "type": "label_above",
+          "on": "leo",
+          "pos": "center",
+          "count": 1,
+          "label": "Must Swallow"
+        }
+      ],
+      "effect": "shake"
+    },
+    {
+      "shots": [],
+      "narration": "With trembling hands, Leo picks up the glowing blue glass bead and puts it near his mouth.",
+      "setting": "bedroom",
+      "shot": "closeup",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "idle",
+          "emotion": "scared",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [],
+      "effect": "none"
+    },
+    {
+      "shots": [],
+      "narration": "Swallowing it sends a sharp cold pain through his chest, making him fall to the floor.",
+      "setting": "bedroom",
+      "shot": "medium",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "fall",
+          "emotion": "crying",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [],
+      "effect": "smoke"
+    },
+    {
+      "shots": [],
+      "narration": "The next morning, Leo visits the Elder at the great glass tower to find a way to stop forgetting.",
+      "setting": "school",
+      "shot": "wide",
+      "focus": "elder",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "walk",
+          "emotion": "worried",
+          "pos": "left",
+          "facing": "right"
+        },
+        {
+          "id": "elder",
+          "action": "idle",
+          "emotion": "neutral",
+          "pos": "right",
+          "facing": "left"
+        }
+      ],
+      "props": [],
+      "effect": "none"
+    },
+    {
+      "shots": [],
+      "narration": "The Elder shakes his head slowly and points at the giant jars filled with thousands of beads.",
+      "setting": "school",
+      "shot": "medium",
+      "focus": "elder",
+      "actors": [
+        {
+          "id": "elder",
+          "action": "point",
+          "emotion": "neutral",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [
+        {
+          "type": "box",
+          "on": null,
+          "pos": "right",
+          "count": 5,
+          "label": "Beads"
+        }
+      ],
+      "effect": "none"
+    },
+    {
+      "shots": [],
+      "narration": "You cannot stop the forgetting, young one. Once a bead forms, the memory is gone forever.",
+      "setting": "school",
+      "shot": "closeup",
+      "focus": "elder",
+      "actors": [
+        {
+          "id": "elder",
+          "action": "talk",
+          "emotion": "sad",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [],
+      "effect": "none"
+    },
+    {
+      "shots": [],
+      "narration": "Leo clutches his head in panic as he realizes Maya's face is starting to blur in his mind.",
+      "setting": "school",
+      "shot": "closeup",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "scared",
+          "emotion": "crying",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [],
+      "effect": "shake"
+    },
+    {
+      "shots": [],
+      "narration": "If he forgets her face completely, another heavy glass bead will appear and force him to swallow it.",
+      "setting": "school",
+      "shot": "medium",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "run",
+          "emotion": "scared",
+          "pos": "center",
+          "facing": "left"
+        }
+      ],
+      "props": [],
+      "effect": "none"
+    },
+    {
+      "shots": [],
+      "narration": "He runs out of the tower and rushes back home to look at old photographs of his sister.",
+      "setting": "street",
+      "shot": "wide",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "run",
+          "emotion": "worried",
+          "pos": "center",
+          "facing": "right"
+        }
+      ],
+      "props": [],
+      "effect": "none"
+    },
+    {
+      "shots": [],
+      "narration": "But when he opens his bedroom drawer, the photo album is completely blank.",
+      "setting": "bedroom",
+      "shot": "medium",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "shocked",
+          "emotion": "scared",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [
+        {
+          "type": "box",
+          "on": null,
+          "pos": "center",
+          "count": 1,
+          "label": "Blank Album"
+        }
+      ],
+      "effect": "flash"
+    },
+    {
+      "shots": [],
+      "narration": "The sudden realization hits him like a truck. He has already forgotten almost everything about Maya.",
+      "setting": "bedroom",
+      "shot": "closeup",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "cry",
+          "emotion": "crying",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [],
+      "effect": "none"
+    },
+    {
+      "shots": [],
+      "narration": "Suddenly, the room fills with a blinding golden light that terrifies Leo to his core.",
+      "setting": "bedroom",
+      "shot": "wide",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "scared",
+          "emotion": "shocked",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [],
+      "effect": "flash"
+    },
+    {
+      "shots": [],
+      "narration": "A massive golden bead floats down from the ceiling, pulsing with intense magical energy.",
+      "setting": "bedroom",
+      "shot": "medium",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "idle",
+          "emotion": "scared",
+          "pos": "left",
+          "facing": "right"
+        }
+      ],
+      "props": [
+        {
+          "type": "golden_egg",
+          "on": null,
+          "pos": "right",
+          "count": 1,
+          "label": "Core Memory"
+        }
+      ],
+      "effect": "sparkle"
+    },
+    {
+      "shots": [],
+      "narration": "The golden bead means he is about to forget the most important core memory of his entire life.",
+      "setting": "bedroom",
+      "shot": "closeup",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "cry",
+          "emotion": "crying",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [],
+      "effect": "shake"
+    },
+    {
+      "shots": [],
+      "narration": "No! Not her name! Not her face! Leo screams out as his mind tries to fight the curse.",
+      "setting": "bedroom",
+      "shot": "medium",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "jump",
+          "emotion": "angry",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [],
+      "effect": "shake"
+    },
+    {
+      "shots": [],
+      "narration": "The golden bead drops onto his desk with a heavy thud, waiting to be swallowed.",
+      "setting": "bedroom",
+      "shot": "medium",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "idle",
+          "emotion": "sad",
+          "pos": "center",
+          "facing": "right"
+        }
+      ],
+      "props": [
+        {
+          "type": "golden_egg",
+          "on": null,
+          "pos": "right",
+          "count": 1,
+          "label": ""
+        }
+      ],
+      "effect": "none"
+    },
+    {
+      "shots": [],
+      "narration": "If he swallows this one, he will never even remember that he had a sister at all.",
+      "setting": "bedroom",
+      "shot": "closeup",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "scared",
+          "emotion": "crying",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [],
+      "effect": "none"
+    },
+    {
+      "shots": [],
+      "narration": "Leo refuses to pick it up. He grabs a hammer from his shelf with pure desperation.",
+      "setting": "bedroom",
+      "shot": "medium",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "idle",
+          "emotion": "angry",
+          "pos": "center",
+          "facing": "right"
+        }
+      ],
+      "props": [
+        {
+          "type": "box",
+          "on": null,
+          "pos": "right",
+          "count": 1,
+          "label": "Hammer"
+        }
+      ],
+      "effect": "none"
+    },
+    {
+      "shots": [],
+      "narration": "He raises the heavy tool high above his head, aiming directly at the glowing golden bead.",
+      "setting": "bedroom",
+      "shot": "closeup",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "idle",
+          "emotion": "angry",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [],
+      "effect": "shake"
+    },
+    {
+      "shots": [],
+      "narration": "With all his remaining strength, Leo brings the hammer down onto the sacred glass bead.",
+      "setting": "bedroom",
+      "shot": "medium",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "idle",
+          "emotion": "angry",
+          "pos": "center",
+          "facing": "right"
+        }
+      ],
+      "props": [],
+      "effect": "flash"
+    },
+    {
+      "shots": [],
+      "narration": "A massive shockwave blasts through the room, shattering windows and shaking the entire house.",
+      "setting": "house",
+      "shot": "wide",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "fall",
+          "emotion": "shocked",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [],
+      "effect": "shake"
+    },
+    {
+      "shots": [],
+      "narration": "Nobody has ever broken a memory bead before. The rules of the world dictate instant punishment.",
+      "setting": "bedroom",
+      "shot": "closeup",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "scared",
+          "emotion": "scared",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [],
+      "effect": "smoke"
+    },
+    {
+      "shots": [],
+      "narration": "Leo closes his eyes tightly, waiting for his mind to completely erase into nothingness.",
+      "setting": "bedroom",
+      "shot": "medium",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "lie_down",
+          "emotion": "crying",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [],
+      "effect": "none"
+    },
+    {
+      "shots": [],
+      "narration": "Instead of emptiness, warm golden dust floats up from the broken pieces of glass.",
+      "setting": "bedroom",
+      "shot": "wide",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "idle",
+          "emotion": "shocked",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [],
+      "effect": "sparkle"
+    },
+    {
+      "shots": [],
+      "narration": "The sparkling dust swirls around the room, forming beautiful glowing shapes in the air.",
+      "setting": "bedroom",
+      "shot": "medium",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "idle",
+          "emotion": "happy",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [],
+      "effect": "sparkle"
+    },
+    {
+      "shots": [],
+      "narration": "Leo watches in absolute amazement as Maya's face appears clearly in the golden light.",
+      "setting": "bedroom",
+      "shot": "closeup",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "idle",
+          "emotion": "happy",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [
+        {
+          "type": "heart",
+          "on": null,
+          "pos": "center",
+          "count": 1,
+          "label": "Maya"
+        }
+      ],
+      "effect": "sparkle"
+    },
+    {
+      "shots": [],
+      "narration": "Her voice echoes softly in his mind, reminding him of all the wonderful times they shared.",
+      "setting": "bedroom",
+      "shot": "wide",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "celebrate",
+          "emotion": "happy",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [],
+      "effect": "sparkle"
+    },
+    {
+      "shots": [],
+      "narration": "All the other glass jars in the room suddenly crack open from top to bottom.",
+      "setting": "bedroom",
+      "shot": "wide",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "shocked",
+          "emotion": "shocked",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [
+        {
+          "type": "box",
+          "on": null,
+          "pos": "right",
+          "count": 3,
+          "label": "Jars Breaking"
+        }
+      ],
+      "effect": "shake"
+    },
+    {
+      "shots": [],
+      "narration": "Thousands of swallowed beads fly out of his chest and transform back into happy memories.",
+      "setting": "bedroom",
+      "shot": "medium",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "float",
+          "emotion": "happy",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [],
+      "effect": "sparkle"
+    },
+    {
+      "shots": [],
+      "narration": "Leo realizes the painful rule was never about losing memories permanently at all.",
+      "setting": "bedroom",
+      "shot": "closeup",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "talk",
+          "emotion": "neutral",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [],
+      "effect": "none"
+    },
+    {
+      "shots": [],
+      "narration": "The world only made people swallow glass beads to test if they truly cared enough to remember.",
+      "setting": "bedroom",
+      "shot": "medium",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "idle",
+          "emotion": "happy",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [],
+      "effect": "none"
+    },
+    {
+      "shots": [],
+      "narration": "Outside his window, people across the entire city watch their glass jars turn into dust.",
+      "setting": "street",
+      "shot": "wide",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "idle",
+          "emotion": "happy",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [],
+      "effect": "sparkle"
+    },
+    {
+      "shots": [],
+      "narration": "Everyone starts laughing and crying tears of joy as their lost loved ones return to their hearts.",
+      "setting": "street",
+      "shot": "medium",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "dance",
+          "emotion": "happy",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [],
+      "effect": "confetti"
+    },
+    {
+      "shots": [],
+      "narration": "Leo looks up at the bright blue sky with a peaceful smile on his face.",
+      "setting": "street",
+      "shot": "closeup",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "idle",
+          "emotion": "happy",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [],
+      "effect": "none"
+    },
+    {
+      "shots": [],
+      "narration": "Leo realizes he never forgot his late sister at all because his heart kept every single memory safe from the start.",
+      "setting": "street",
+      "shot": "wide",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "hug",
+          "emotion": "love",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [
+        {
+          "type": "heart",
+          "on": null,
+          "pos": "center",
+          "count": 1,
+          "label": "Safe Forever"
+        }
+      ],
+      "effect": "sparkle"
+    }
+  ],
+  "chapters": [
+    {
+      "scene": 0,
+      "title": "The Heavy Beads"
+    },
+    {
+      "scene": 8,
+      "title": "The Memory Vault"
+    },
+    {
+      "scene": 16,
+      "title": "The Golden Bead"
+    },
+    {
+      "scene": 24,
+      "title": "Breaking The Rule"
+    },
+    {
+      "scene": 32,
+      "title": "The True Secret"
+    }
+  ],
+  "long": true,
+  "seo": {
+    "title": "In This World, Forgotten Memories Turn Into Glass Beads 🔮",
+    "description": "In this world where forgotten memories turn into glass beads, Leo fights to remember his sister before he loses her completely. Watch what happens when the photos start fading.",
+    "tags": [
+      "roblox story",
+      "roblox stories",
+      "roblox animation",
+      "forgotten memories glass beads",
+      "in this world roblox",
+      "sad roblox story",
+      "roblox roleplay",
+      "emotional roblox story",
+      "roblox short film",
+      "roblox tale",
+      "roblox storytelling",
+      "lost memories story",
+      "roblox drama",
+      "roblox logic",
+      "roblox viral",
+      "in this world",
+      "animated story",
+      "story time",
+      "in this world stories"
+    ],
+    "hashtags": [
+      "#roblox",
+      "#robloxstory",
+      "#viral"
+    ]
+  }
+}
