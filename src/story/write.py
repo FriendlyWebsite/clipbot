@@ -29,6 +29,41 @@ SEEDS = ["a strange rule about emotions", "a rule about money or prices", "a rul
          "a rule about memories"]
 
 
+def trending(limit=15):
+    """Most-viewed "In this world" Shorts from the last 2 weeks on YouTube, as inspiration (titles + views).
+    Uses the YouTube login already saved in GitHub secrets; returns [] if it can't (the story still gets written)."""
+    import urllib.parse
+    import urllib.request
+    from datetime import datetime, timedelta, timezone
+    cid, sec = os.environ.get("YT_CLIENT_ID"), os.environ.get("YT_CLIENT_SECRET")
+    tok = os.environ.get("YT_STORY_REFRESH_TOKEN") or os.environ.get("YT_REFRESH_TOKEN")
+    if not (cid and sec and tok):
+        return []
+    try:
+        body = urllib.parse.urlencode({"client_id": cid, "client_secret": sec, "refresh_token": tok,
+                                       "grant_type": "refresh_token"}).encode()
+        access = json.load(urllib.request.urlopen("https://oauth2.googleapis.com/token", body, timeout=20))["access_token"]
+        hdr = {"Authorization": "Bearer " + access}
+
+        def get(path, **q):
+            url = "https://www.googleapis.com/youtube/v3/" + path + "?" + urllib.parse.urlencode(q)
+            return json.load(urllib.request.urlopen(urllib.request.Request(url, headers=hdr), timeout=20))
+        since = (datetime.now(timezone.utc) - timedelta(days=14)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        found = get("search", part="snippet", q='"in this world" roblox story', type="video",
+                    videoDuration="short", order="viewCount", publishedAfter=since, maxResults=40,
+                    relevanceLanguage="en")
+        ids = [it["id"]["videoId"] for it in found.get("items", []) if it.get("id", {}).get("videoId")]
+        if not ids:
+            return []
+        stats = get("videos", part="snippet,statistics", id=",".join(ids))
+        rows = [(int(it["statistics"].get("viewCount", 0) or 0), it["snippet"]["title"]) for it in stats.get("items", [])]
+        rows.sort(reverse=True)
+        return [f"{t} ({v:,} views)" for v, t in rows[:limit]]
+    except Exception as e:
+        print("trend check skipped:", e, flush=True)
+        return []
+
+
 def load_state():
     try:
         return json.loads(STATE.read_text())
@@ -49,7 +84,7 @@ def too_similar(rule, past):
     return None
 
 
-def prompt(past, seed, guidance):
+def prompt(past, seed, guidance, trends=()):
     return f"""You write viral YouTube Shorts in the "In this world..." Roblox animation trend. A narrator states one
 strange rule about the world in the very first line, then a short story shows what that rule does to one main
 character, ending with an emotional or surprising twist that makes people rewatch or comment.
@@ -72,6 +107,11 @@ What makes these go viral:
 
 Idea direction for today (use it loosely): {seed}.
 {("What has worked on this channel: " + guidance) if guidance else ""}
+{("Hot right now on YouTube in this trend (study WHY they hook people - the kind of rule, the emotion, the twist - "
+  "but NEVER copy their rule, plot or title; yours must be a fresh idea): " + json.dumps(list(trends))) if trends else ""}
+Never boring: the rule must make people think "wait, what?" in the first 2 seconds; something must change or get
+worse in every scene; at least one moment that surprises; the twist must be one the viewer did not see coming but
+makes total sense with the rule; avoid the obvious first idea - pick the second or third, more surprising one.
 Do NOT reuse any of these past rules or close variations: {json.dumps(past[-60:])}
 
 The animator can ONLY draw what is listed here, so every scene must use these exact values:
@@ -260,15 +300,19 @@ def ending_ok(key, story):
     ask = f"""You are a strict story editor for 50-second YouTube Shorts. Read this story:
 {text}
 
-Answer ONLY JSON {{"complete": true/false, "score": 1-10, "reason": "short"}}.
+Answer ONLY JSON {{"complete": true/false, "score": 1-10, "hook": 1-10, "boring": true/false, "reason": "short"}}.
 complete = true only if: the main problem from the start is clearly resolved, the twist makes sense with the rule,
 the last line clearly closes the story (no cliffhanger, no open question, nothing left hanging), and a viewer would
-feel satisfied. score = how gripping and satisfying the whole story is."""
+feel satisfied. score = how gripping and satisfying the whole story is. hook = how strongly the first line makes a
+scrolling viewer stop and watch. boring = true if it is predictable, slow, or has a twist people would guess early.
+Be harsh: most stories are a 5 or 6."""
     try:
         r = json.loads(call_gemini(key, ask, 0.2))
         if isinstance(r, list):
             r = r[0] if r else {}
-        return bool(r.get("complete")) and int(r.get("score", 0)) >= 7, str(r.get("reason", ""))
+        ok = (bool(r.get("complete")) and int(r.get("score", 0)) >= 7 and int(r.get("hook", 7)) >= 7
+              and not r.get("boring"))
+        return ok, f"score {r.get('score')}, hook {r.get('hook')}, boring {r.get('boring')}: {r.get('reason', '')}"
     except Exception as e:  # if the editor check itself fails, trust the text rule above
         print("ending check unavailable:", e, flush=True)
         return True, "editor check skipped"
@@ -280,11 +324,13 @@ def main():
     state = load_state()
     past = [s.get("rule", "") for s in state.get("stories", [])]
     guidance = state.get("guidance", "")
+    trends = trending()
+    print(f"{len(trends)} trending stories for inspiration", flush=True)
     last_err = None
-    for attempt in range(6):
+    for attempt in range(8):
         seed = random.choice(SEEDS)
         try:
-            raw = json.loads(call_gemini(key, prompt(past, seed, guidance), 0.95))
+            raw = json.loads(call_gemini(key, prompt(past, seed, guidance, trends), 0.95))
             if isinstance(raw, list):
                 raw = raw[0] if raw else {}
             story = clean(raw if isinstance(raw, dict) else {})
@@ -297,12 +343,16 @@ def main():
             print(f"too close to an old story ({dup}); trying again", flush=True)
             past.append(story["rule"])
             continue
+        copy = too_similar(story["rule"], [re.sub(r"\(\d[\d,]* views\)$", "", t) for t in trends])
+        if copy:
+            print(f"too close to a trending video ({copy}); trying again", flush=True)
+            continue
         if not valid(story):
             print("story didn't fit the format; trying again", flush=True)
             continue
         good, why = ending_ok(key, story)
-        if not good and attempt < 5:
-            print("story has no proper ending (" + why + "); trying again", flush=True)
+        if not good and attempt < 7:
+            print("story rejected by editor (" + why + "); trying again", flush=True)
             continue
         if os.environ.get("STORY_STYLE") == "pictures":
             story = plan_shots(key, story)
