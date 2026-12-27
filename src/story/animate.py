@@ -902,6 +902,8 @@ def render_scene(i, scene, chars, duration, out_dir, fast=False, overlay=False, 
         except TypeError:
             pass
         sc.render.resolution_x, sc.render.resolution_y = (360, 640) if fast else (540, 960)
+        if os.environ.get("STORY_ASPECT") == "wide":
+            sc.render.resolution_x, sc.render.resolution_y = (640, 360) if fast else (960, 540)
         world_info = world.build(setting, night=effect == "night", snow=effect == "snow", rain=effect == "rain",
                                  seed=seed * 31 + i)
         sc.render.use_persistent_data = True

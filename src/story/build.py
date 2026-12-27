@@ -14,7 +14,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 FPS = 24
-W, H = 1080, 1920
+WIDE = os.environ.get("STORY_ASPECT") == "wide"  # 16:9 long videos
+W, H = (1920, 1080) if WIDE else (1080, 1920)
 FONT_NAME = "DejaVu Sans"
 
 
@@ -52,7 +53,22 @@ def wrap(text, width=22):
     return "\\N".join(lines)
 
 
+STYLES_TALL = """Style: Cap,{F},96,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,1,0,0,0,100,100,0,0,1,9,3,2,60,60,340,1
+Style: Hot,{F},96,&H0000E5FF,&H0000E5FF,&H00000000,&H96000000,1,0,0,0,100,100,0,0,1,9,3,2,60,60,340,1
+Style: Rule,{F},70,&H00FFFFFF,&H00FFFFFF,&H00000000,&HB4000000,1,0,0,0,100,100,0,0,3,14,0,8,70,70,170,1
+Style: Part,{F},58,&H00FFFFFF,&H00FFFFFF,&H000000E6,&H000000E6,1,0,0,0,100,100,0,0,3,16,0,8,70,70,120,1
+Style: Next,{F},104,&H00FFFFFF,&H00FFFFFF,&H000000E6,&H000000E6,1,0,0,0,100,100,0,0,3,26,0,5,60,60,0,1
+"""
+STYLES_WIDE = """Style: Cap,{F},72,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,1,0,0,0,100,100,0,0,1,7,3,2,160,160,70,1
+Style: Hot,{F},72,&H0000E5FF,&H0000E5FF,&H00000000,&H96000000,1,0,0,0,100,100,0,0,1,7,3,2,160,160,70,1
+Style: Rule,{F},58,&H00FFFFFF,&H00FFFFFF,&H00000000,&HB4000000,1,0,0,0,100,100,0,0,3,12,0,8,200,200,60,1
+Style: Part,{F},44,&H00FFFFFF,&H00FFFFFF,&H000000E6,&H000000E6,1,0,0,0,100,100,0,0,3,12,0,8,70,70,50,1
+Style: Next,{F},96,&H00FFFFFF,&H00FFFFFF,&H000000E6,&H000000E6,1,0,0,0,100,100,0,0,3,24,0,5,60,60,0,1
+"""
+
+
 def captions(story, timings, path):
+    STYLES = (STYLES_WIDE if WIDE else STYLES_TALL).replace("{F}", FONT_NAME)
     head = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {W}
@@ -60,12 +76,7 @@ PlayResY: {H}
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Cap,{FONT_NAME},96,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,1,0,0,0,100,100,0,0,1,9,3,2,60,60,340,1
-Style: Hot,{FONT_NAME},96,&H0000E5FF,&H0000E5FF,&H00000000,&H96000000,1,0,0,0,100,100,0,0,1,9,3,2,60,60,340,1
-Style: Rule,{FONT_NAME},70,&H00FFFFFF,&H00FFFFFF,&H00000000,&HB4000000,1,0,0,0,100,100,0,0,3,14,0,8,70,70,170,1
-Style: Part,{FONT_NAME},58,&H00FFFFFF,&H00FFFFFF,&H000000E6,&H000000E6,1,0,0,0,100,100,0,0,3,16,0,8,70,70,120,1
-Style: Next,{FONT_NAME},104,&H00FFFFFF,&H00FFFFFF,&H000000E6,&H000000E6,1,0,0,0,100,100,0,0,3,26,0,5,60,60,0,1
-
+{STYLES}
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
@@ -74,6 +85,15 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     rule_end = timings["scenes"][0]["duration"] + 1.2 if timings["scenes"] else 4
     lines.append(f"Dialogue: 2,{ass_time(0)},{ass_time(rule_end)},Rule,,0,0,0,,{{\\fad(150,300)}}"
                  f"{esc(wrap(story['rule'].upper(), 24))}")
+    starts, acc = [], 0.0
+    for sc in timings["scenes"]:
+        starts.append(acc)
+        acc += sc["duration"]
+    for ch in story.get("chapters") or []:
+        k = ch.get("scene", 0)
+        if 0 < k < len(starts):  # chapter 1 already opens with the rule card
+            lines.append(f"Dialogue: 3,{ass_time(starts[k])},{ass_time(starts[k] + 2.4)},Part,,0,0,0,,"
+                         f"{{\\fad(200,300)}}{esc(ch.get('title', '')).upper()}")
     part, parts = story.get("part"), story.get("parts")
     total_t = sum(sc["duration"] for sc in timings["scenes"])
     if part and parts:
@@ -194,7 +214,14 @@ def stage_assemble(out, py, t, fast, made="cinema"):
     meta = {"title": story["title"][:95], "description": desc, "tags": tags, "rule": story["rule"],
             "mood": story.get("mood"), "seconds": round(total, 1), "scenes": len(story["scenes"]),
             "series": story.get("series"), "part": story.get("part"), "parts": story.get("parts"),
-            "series_name": story.get("series_name")}
+            "series_name": story.get("series_name"), "long": bool(story.get("long"))}
+    if story.get("chapters"):
+        starts, acc = [], 0.0
+        for sc in timings["scenes"]:
+            starts.append(acc)
+            acc += sc["duration"]
+        meta["chapters"] = [{"t": round(starts[min(c.get("scene", 0), len(starts) - 1)], 1), "title": c.get("title", "")}
+                            for c in story["chapters"]]
     (out / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False))
     print("FINAL", out / "final.mp4", meta["seconds"], "s", flush=True)
 

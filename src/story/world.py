@@ -638,6 +638,9 @@ def _cam(name, lens, loc, target, roll=0.0, dof=None):
     cd = bpy.data.cameras.new(name)
     cd.lens = lens
     cd.clip_end = 400
+    if os.environ.get("STORY_ASPECT") == "wide":  # 16:9 long videos: same height of view, wider sides
+        cd.sensor_fit = "VERTICAL"
+        cd.sensor_height = 26  # a little tighter than the tall framing so characters stay big
     cam = bpy.data.objects.new(name, cd)
     bpy.context.scene.collection.objects.link(cam)
     cam.location = loc

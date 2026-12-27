@@ -4,6 +4,7 @@ scene transitions, weather/celebration effects and a soft vignette.
 Usage: python src/story/motion.py story.json timings.json pictures_dir out.mp4 [--fast]
 The video length matches the narration timings exactly (scene by scene), so captions and voice stay in sync.
 """
+import os
 import json
 import math
 import random
@@ -242,6 +243,8 @@ def main_overlay(story, timings, pdir, odir, out, fast):
 def main_frames(story, timings, fdir, out, fast):
     """Finished 3D frames (camera, light and weather already rendered): upscale, transitions, vignette, encode."""
     W, H = (540, 960) if fast else (1080, 1920)
+    if os.environ.get("STORY_ASPECT") == "wide":
+        W, H = H, W
     vig = vignette(W, H)
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
                            "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast",

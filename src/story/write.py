@@ -379,7 +379,7 @@ def series_ok(key, parts):
         return False, "final part ends on a cliffhanger or question"
     text = "\n\n".join(f"PART {k + 1}:\n" + "\n".join(s["narration"] for s in p["scenes"])
                        for k, p in enumerate(parts))
-    ask = f"""You are a strict story editor for a {PARTS}-part YouTube Shorts series (each part ~50 seconds). Read it:
+    ask = f"""You are a strict story editor for a {len(parts)}-part animated YouTube story (each part ~50 seconds). Read it:
 {text}
 
 Answer ONLY JSON {{"complete": true/false, "score": 1-10, "hook": 1-10, "cliffhangers": 1-10, "boring": true/false,
@@ -402,17 +402,112 @@ Be harsh: most series are a 5 or 6."""
         return True, "editor check skipped"
 
 
+CHAPTERS = 6
+
+
+def long_prompt(past, seed, guidance, trends):
+    """One longer story (about 5 minutes) told in chapters, for the 16:9 long video. Never posted as a Short."""
+    head = prompt(past, seed, guidance, trends).split("PICTURES:")[0]
+    head = head.replace("9-12 scenes, 110-150 words in total\n  (about 50 seconds when read aloud)",
+                        "7-10 scenes and 90-130 words PER CHAPTER\n  (about 45 seconds per chapter when read aloud)")
+    return head + f"""
+THIS IS A LONGER STORY FOR A NORMAL (16:9) YOUTUBE VIDEO, told in {CHAPTERS} CHAPTERS, about 5 minutes in total.
+It is exclusive to the long video, so it must be one of the best ideas you can come up with.
+- Chapter 1: scene 1 is exactly the rule. Hook hard and set up the hero, what they want, and the problem.
+- Each chapter flows straight into the next (no recaps); every chapter adds a new complication or reveal, and the
+  end of each chapter makes people want to keep watching.
+- A midpoint twist in chapter 3 or 4, a dark moment in chapter 5, and chapter {CHAPTERS} has the climax and a
+  COMPLETE, satisfying ending following all the ending rules above.
+- Give every chapter a short punchy title (2-4 words).
+- Same characters (same ids) all the way through.
+
+Return ONLY JSON:
+{{"rule": "In this world, ...", "ending": "one sentence: how it ends and why it is satisfying",
+ "title": "In This World, <short hook> <one emoji>" (max 60 chars, no hashtags),
+ "description": "two sentence teaser + question for comments", "mood": "funny|emotional|eerie|wholesome",
+ "characters": [...],
+ "chapters": [{{"title": "...", "scenes": [{{"narration": "...", "setting": "...", "shot": "...", "focus": "<actor id>",
+   "actors": [...], "props": [...], "effect": "..."}}]}}, ... {CHAPTERS} chapters in total]}}"""
+
+
+def merge_chapters(raw):
+    """All chapters become one story; remember where each chapter starts (for title cards and YouTube chapters)."""
+    chs = [c for c in (raw.get("chapters") or []) if isinstance(c, dict) and c.get("scenes")]
+    if len(chs) < CHAPTERS - 1:
+        raise ValueError(f"expected {CHAPTERS} chapters, got {len(chs)}")
+    parts = []
+    for k, c in enumerate(chs):
+        one = dict(raw, scenes=c["scenes"])
+        one.pop("chapters", None)
+        p = clean(one)
+        if k and p["scenes"] and isinstance(c["scenes"][0], dict):  # only chapter 1 opens with the rule
+            p["scenes"][0]["narration"] = re.sub(r"\s+", " ", str(c["scenes"][0].get("narration", ""))).strip()[:220] \
+                or p["scenes"][0]["narration"]
+        parts.append(p)
+    story = dict(parts[0])
+    story["scenes"], marks = [], []
+    for c, p in zip(chs, parts):
+        marks.append({"scene": len(story["scenes"]),
+                      "title": re.sub(r"\s+", " ", str(c.get("title") or "")).strip()[:40] or f"Chapter {len(marks) + 1}"})
+        story["scenes"] += p["scenes"]
+    story.update(chapters=marks, long=True)
+    return story, parts
+
+
+def main_long(out, key, state):
+    past = [s.get("rule", "") for s in state.get("stories", [])]
+    try:
+        past += [e.get("rule", "") for e in json.loads((ROOT / "episodes_state.json").read_text()).get("episodes", [])]
+    except (OSError, ValueError):
+        pass
+    trends = trending()
+    print(f"{len(trends)} trending stories for inspiration", flush=True)
+    last_err = None
+    for attempt in range(8):
+        seed = random.choice(SEEDS)
+        try:
+            raw = json.loads(call_gemini(key, long_prompt(past, seed, state.get("guidance", ""), trends), 0.95))
+            if isinstance(raw, list):
+                raw = raw[0] if raw else {}
+            story, parts = merge_chapters(raw if isinstance(raw, dict) else {})
+        except Exception as e:
+            last_err = e
+            print("long story attempt failed:", e, flush=True)
+            continue
+        dup = too_similar(story["rule"], past) or too_similar(
+            story["rule"], [re.sub(r"\(\d[\d,]* views\)$", "", t) for t in trends])
+        if dup:
+            print(f"too close to another story ({dup}); trying again", flush=True)
+            past.append(story["rule"])
+            continue
+        if len(story["scenes"]) < 30:
+            print("too short for a long video; trying again", flush=True)
+            continue
+        good, why = series_ok(key, parts)
+        if not good and attempt < 7:
+            print("long story rejected by editor (" + why + "); trying again", flush=True)
+            continue
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(story, indent=2, ensure_ascii=False))
+        print("rule:", story["rule"], "|", len(story["scenes"]), "scenes in", len(story["chapters"]),
+              "chapters | editor:", why, flush=True)
+        return
+    raise SystemExit(f"could not write a usable long story: {last_err}")
+
+
 def main():
     out = Path(sys.argv[1])
     state = load_state()
     queue = state.get("series_queue") or []
-    if queue:  # the next part of a series that is already running
+    if queue and os.environ.get("STORY_MODE") != "long":  # the next part of a series that is already running
         story = queue[0]
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(story, indent=2, ensure_ascii=False))
         print(f"next part: {story['title']}", flush=True)
         return
     key = os.environ["GEMINI_API_KEY"]
+    if os.environ.get("STORY_MODE") == "long":
+        return main_long(out, key, state)
     if os.environ.get("STORY_SERIES", "1") == "1" and os.environ.get("STORY_STYLE") != "pictures":
         return main_series(out, key, state)
     main_single(out, key, state)
