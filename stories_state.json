@@ -1,1 +1,421 @@
-{"stories": []}
+{
+  "stories": [
+    {
+      "rule": "In this world, every time you whisper, you lose a piece of your shadow.",
+      "title": "In This World, Whispers Steal Shadows \ud83d\udc7b (Part 1)",
+      "mood": "eerie",
+      "series": "the-shadowless-fe95",
+      "part": 1,
+      "seconds": 30.6,
+      "video_id": "YugUXT-ywbc",
+      "url": "https://youtube.com/shorts/YugUXT-ywbc",
+      "publish_at": "2026-12-27T12:05:54.629928+00:00",
+      "views": null,
+      "views_24h": null
+    }
+  ],
+  "series_posts": {
+    "the-shadowless-fe95": {
+      "1": "https://youtube.com/shorts/YugUXT-ywbc"
+    }
+  },
+  "series_queue": [
+    {
+      "rule": "In this world, every time you whisper, you lose a piece of your shadow.",
+      "title": "In This World, Whispers Steal Shadows \ud83d\udc7b (Part 2)",
+      "description": "Leo whispered one secret and his shadow started to fade. What would you do?",
+      "mood": "eerie",
+      "ending": "Leo accepts living as a full light, proving a person matters more by their actions than their shadow.",
+      "characters": [
+        {
+          "id": "leo",
+          "name": "Leo",
+          "skin": "#f8d7c4",
+          "shirt": "#223344",
+          "pants": "#111111",
+          "hair": "#332211",
+          "hair_style": "spiky",
+          "accessory": null,
+          "look": "boy avatar, spiky brown hair, dark blue shirt, black pants",
+          "size": 1.0
+        },
+        {
+          "id": "maya",
+          "name": "Maya",
+          "skin": "#eed5b7",
+          "shirt": "#aa2222",
+          "pants": "#333333",
+          "hair": "#eeeeee",
+          "hair_style": "long",
+          "accessory": "glasses",
+          "look": "girl avatar, long white hair, red shirt, dark pants, glasses",
+          "size": 1.0
+        }
+      ],
+      "scenes": [
+        {
+          "shots": [],
+          "narration": "In this world, whispers steal shadows. Leo just lost his completely.",
+          "setting": "street",
+          "shot": "wide",
+          "focus": "leo",
+          "actors": [
+            {
+              "id": "leo",
+              "action": "idle",
+              "emotion": "sad",
+              "pos": "center",
+              "facing": "camera"
+            }
+          ],
+          "props": [
+            {
+              "type": "label_above",
+              "on": "leo",
+              "pos": "center",
+              "count": 1,
+              "label": "No Shadow Left"
+            }
+          ],
+          "effect": "night"
+        },
+        {
+          "shots": [],
+          "narration": "Without a shadow, people in town start treating Leo like a ghost.",
+          "setting": "school",
+          "shot": "medium",
+          "focus": "leo",
+          "actors": [
+            {
+              "id": "leo",
+              "action": "walk",
+              "emotion": "sad",
+              "pos": "left",
+              "facing": "right"
+            }
+          ],
+          "props": [],
+          "effect": "none"
+        },
+        {
+          "shots": [],
+          "narration": "Maya tries to help him find a way to earn a shadow back.",
+          "setting": "house",
+          "shot": "two_shot",
+          "focus": "maya",
+          "actors": [
+            {
+              "id": "leo",
+              "action": "sit",
+              "emotion": "sad",
+              "pos": "left",
+              "facing": "right"
+            },
+            {
+              "id": "maya",
+              "action": "talk",
+              "emotion": "happy",
+              "pos": "right",
+              "facing": "left"
+            }
+          ],
+          "props": [],
+          "effect": "none"
+        },
+        {
+          "shots": [],
+          "narration": "The old book says only the Shadow Tree can restore a lost shadow.",
+          "setting": "forest",
+          "shot": "wide",
+          "focus": "leo",
+          "actors": [
+            {
+              "id": "leo",
+              "action": "walk",
+              "emotion": "neutral",
+              "pos": "left",
+              "facing": "right"
+            },
+            {
+              "id": "maya",
+              "action": "walk",
+              "emotion": "neutral",
+              "pos": "right",
+              "facing": "left"
+            }
+          ],
+          "props": [],
+          "effect": "night"
+        },
+        {
+          "shots": [],
+          "narration": "Dark shadows block their path in the deep woods.",
+          "setting": "forest",
+          "shot": "medium",
+          "focus": "leo",
+          "actors": [
+            {
+              "id": "leo",
+              "action": "scared",
+              "emotion": "scared",
+              "pos": "center",
+              "facing": "camera"
+            }
+          ],
+          "props": [
+            {
+              "type": "ghost",
+              "on": null,
+              "pos": "left",
+              "count": 2,
+              "label": "Guard"
+            }
+          ],
+          "effect": "shake"
+        },
+        {
+          "shots": [],
+          "narration": "Maya gets captured by the wandering shadow guards.",
+          "setting": "forest",
+          "shot": "closeup",
+          "focus": "maya",
+          "actors": [
+            {
+              "id": "maya",
+              "action": "fall",
+              "emotion": "crying",
+              "pos": "center",
+              "facing": "camera"
+            }
+          ],
+          "props": [],
+          "effect": "smoke"
+        },
+        {
+          "shots": [],
+          "narration": "Leo has to speak out loud to scare the guards away.",
+          "setting": "forest",
+          "shot": "medium",
+          "focus": "leo",
+          "actors": [
+            {
+              "id": "leo",
+              "action": "talk",
+              "emotion": "angry",
+              "pos": "center",
+              "facing": "camera"
+            }
+          ],
+          "props": [],
+          "effect": "flash"
+        },
+        {
+          "shots": [],
+          "narration": "Then Maya's shadow detaches from her and attacks Leo instead.",
+          "setting": "forest",
+          "shot": "wide",
+          "focus": "maya",
+          "actors": [
+            {
+              "id": "leo",
+              "action": "shocked",
+              "emotion": "shocked",
+              "pos": "left",
+              "facing": "right"
+            },
+            {
+              "id": "maya",
+              "action": "idle",
+              "emotion": "crying",
+              "pos": "right",
+              "facing": "left"
+            }
+          ],
+          "props": [
+            {
+              "type": "ghost",
+              "on": "leo",
+              "pos": "center",
+              "count": 1,
+              "label": "Stolen Shadow"
+            }
+          ],
+          "effect": "night"
+        }
+      ],
+      "series": "the-shadowless-fe95",
+      "series_name": "The Shadowless",
+      "part": 2,
+      "parts": 3
+    },
+    {
+      "rule": "In this world, every time you whisper, you lose a piece of your shadow.",
+      "title": "In This World, Whispers Steal Shadows \ud83d\udc7b (Part 3)",
+      "description": "Leo whispered one secret and his shadow started to fade. What would you do?",
+      "mood": "eerie",
+      "ending": "Leo accepts living as a full light, proving a person matters more by their actions than their shadow.",
+      "characters": [
+        {
+          "id": "leo",
+          "name": "Leo",
+          "skin": "#f8d7c4",
+          "shirt": "#223344",
+          "pants": "#111111",
+          "hair": "#332211",
+          "hair_style": "spiky",
+          "accessory": null,
+          "look": "boy avatar, spiky brown hair, dark blue shirt, black pants",
+          "size": 1.0
+        },
+        {
+          "id": "maya",
+          "name": "Maya",
+          "skin": "#eed5b7",
+          "shirt": "#aa2222",
+          "pants": "#333333",
+          "hair": "#eeeeee",
+          "hair_style": "long",
+          "accessory": "glasses",
+          "look": "girl avatar, long white hair, red shirt, dark pants, glasses",
+          "size": 1.0
+        }
+      ],
+      "scenes": [
+        {
+          "shots": [],
+          "narration": "In this world, whispers steal shadows, and now Maya's shadow belongs to Leo.",
+          "setting": "forest",
+          "shot": "wide",
+          "focus": "leo",
+          "actors": [
+            {
+              "id": "leo",
+              "action": "idle",
+              "emotion": "sad",
+              "pos": "center",
+              "facing": "camera"
+            }
+          ],
+          "props": [
+            {
+              "type": "label_above",
+              "on": "leo",
+              "pos": "center",
+              "count": 1,
+              "label": "Stolen Shadow"
+            }
+          ],
+          "effect": "night"
+        },
+        {
+          "shots": [],
+          "narration": "Leo refuses to keep someone else's shadow and steps into the light.",
+          "setting": "forest",
+          "shot": "medium",
+          "focus": "leo",
+          "actors": [
+            {
+              "id": "leo",
+              "action": "walk",
+              "emotion": "neutral",
+              "pos": "center",
+              "facing": "camera"
+            }
+          ],
+          "props": [],
+          "effect": "sparkle"
+        },
+        {
+          "shots": [],
+          "narration": "He gives the shadow back to Maya with a warm hug.",
+          "setting": "forest",
+          "shot": "two_shot",
+          "focus": "maya",
+          "actors": [
+            {
+              "id": "leo",
+              "action": "hug",
+              "emotion": "happy",
+              "pos": "left",
+              "facing": "right"
+            },
+            {
+              "id": "maya",
+              "action": "hug",
+              "emotion": "happy",
+              "pos": "right",
+              "facing": "left"
+            }
+          ],
+          "props": [],
+          "effect": "none"
+        },
+        {
+          "shots": [],
+          "narration": "Without any shadow at all, Leo starts to shine brightly on his own.",
+          "setting": "forest",
+          "shot": "closeup",
+          "focus": "leo",
+          "actors": [
+            {
+              "id": "leo",
+              "action": "glow",
+              "emotion": "happy",
+              "pos": "center",
+              "facing": "camera"
+            }
+          ],
+          "props": [],
+          "effect": "sparkle"
+        },
+        {
+          "shots": [],
+          "narration": "The rule breaks because true kindness casts no shadow.",
+          "setting": "forest",
+          "shot": "wide",
+          "focus": "leo",
+          "actors": [
+            {
+              "id": "leo",
+              "action": "celebrate",
+              "emotion": "happy",
+              "pos": "left",
+              "facing": "right"
+            },
+            {
+              "id": "maya",
+              "action": "celebrate",
+              "emotion": "happy",
+              "pos": "right",
+              "facing": "left"
+            }
+          ],
+          "props": [],
+          "effect": "confetti"
+        },
+        {
+          "shots": [],
+          "narration": "Leo walks home proudly, realizing he never needed darkness to be seen.",
+          "setting": "street",
+          "shot": "wide",
+          "focus": "leo",
+          "actors": [
+            {
+              "id": "leo",
+              "action": "walk",
+              "emotion": "happy",
+              "pos": "center",
+              "facing": "camera"
+            }
+          ],
+          "props": [],
+          "effect": "none"
+        }
+      ],
+      "series": "the-shadowless-fe95",
+      "series_name": "The Shadowless",
+      "part": 3,
+      "parts": 3
+    }
+  ]
+}
