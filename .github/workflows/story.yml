@@ -45,6 +45,10 @@ jobs:
         run: python src/story/build.py out --stage=prep
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_STORY_REFRESH_TOKEN: ${{ secrets.YT_STORY_REFRESH_TOKEN }}
       - uses: actions/upload-artifact@v4
         with:
           name: prep
