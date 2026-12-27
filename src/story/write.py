@@ -498,18 +498,44 @@ def main_long(out, key, state):
     raise SystemExit(f"could not write a usable long story: {last_err}")
 
 
+def yt_suggest(words, limit=25):
+    """Real searches people type on YouTube (YouTube's own autocomplete), for the given starting words."""
+    import urllib.parse
+    import urllib.request
+    seen, out = set(), []
+    for w in words:
+        try:
+            url = ("https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&hl=en&gl=us&q="
+                   + urllib.parse.quote(w))
+            data = json.loads(urllib.request.urlopen(url, timeout=10).read().decode("utf-8", "ignore"))
+            for q in data[1]:
+                if q.lower() not in seen:
+                    seen.add(q.lower())
+                    out.append(q)
+        except Exception:
+            continue
+    return out[:limit]
+
+
 def seo(key, story, trends, kind="short"):
     """Search + recommendation metadata: a clickable title with the words people search, a description whose first
     lines carry the keywords, 3 hashtags and ~15 tags. Falls back to safe defaults if the AI call fails."""
     base_tags = ["in this world", "in this world roblox", "roblox animation", "roblox story", "animated story",
                  "story time", "in this world stories"]
     plot = " ".join(s["narration"] for s in story["scenes"])[:1500]
+    topic = " ".join(re.sub(r"^in this world,?\s*", "", story["rule"], flags=re.I).split()[:4])
+    searches = yt_suggest(["in this world", "in this world roblox", "roblox story", "animated story",
+                           "in this world " + topic.split()[0] if topic else "roblox animation", topic])
+    print(f"{len(searches)} real YouTube searches found for SEO", flush=True)
     ask = f"""You are a YouTube growth expert for animated "In this world..." Roblox-style story {'Shorts' if kind == 'short' else 'videos'}
 (US audience). Write the metadata that makes this video show up in search AND get recommended.
 Rule: {story['rule']}
 Story: {plot}
 Current title: {story['title']}
 Popular videos in this niche right now: {json.dumps(list(trends)[:10])}
+Real searches people type into YouTube (autocomplete) - use the ones that fit this story, word for word, in the
+title/description/tags: {json.dumps(searches)}
+The audience is ALL ages (kids, teens and adults who like animated stories), so prefer broad, clean search phrases.
 
 Rules: the title must stay under 60 characters, start with "In This World" or a strong hook, contain 1 emoji, use words
 people actually search (what the rule is about), and create curiosity without lying. No clickbait words like "shocking".
