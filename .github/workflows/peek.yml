@@ -1,0 +1,33 @@
+name: Peek at an episode (small copy for checking)
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Run ID of the Long Episode run to check"
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  peek:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - uses: actions/download-artifact@v4
+        with:
+          name: episode
+          path: ep/
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Small copy + stills to the episode-preview branch
+        run: |
+          mkdir -p /tmp/p && cd /tmp/p
+          ffmpeg -y -loglevel error -i "$GITHUB_WORKSPACE/ep/episode.mp4" -vf scale=854:480 -c:v libx264 -preset veryfast -crf 30 -c:a aac -b:a 64k small.mp4
+          cp "$GITHUB_WORKSPACE"/ep/episode.json "$GITHUB_WORKSPACE"/ep/thumb.jpg "$GITHUB_WORKSPACE"/ep/story.json . 2>/dev/null || true
+          git init -q && git checkout -q -b episode-preview && git add -A
+          git -c user.name=clipbot -c user.email=clipbot@users.noreply.github.com commit -qm "Episode preview"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" episode-preview
