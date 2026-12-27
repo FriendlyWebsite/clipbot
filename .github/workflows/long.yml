@@ -21,6 +21,7 @@ env:
   SHARDS: "20"
   STORY_MODE: long
   STORY_ASPECT: wide
+  STORY_SAMPLES: "10"   # long videos have ~6x more frames; fewer samples + the denoiser keeps them in time
 
 jobs:
   # 1) write the exclusive long story (6 chapters) and record the voice
