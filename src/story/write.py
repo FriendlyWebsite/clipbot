@@ -102,7 +102,8 @@ What makes these go viral:
   6. LAST scene: a closing line that ties back to the rule and leaves the viewer with a feeling (warm, funny,
      bittersweet or chilling). The last line must sound like an ending, never like "to be continued", a cliffhanger
      or an open question. A viewer must be able to say exactly how it ended.
-- Family-friendly: no violence, gore, weapons, romance, swearing, or real people/brands.
+- Family-friendly: no violence, gore, weapons, romance, swearing, or real people/brands. Nothing a kid could copy
+  and get hurt (swallowing objects, fire, heights, choking, medicine, self-harm), even as magic.
 - Original: not a copy of a famous story or an existing video.
 
 Idea direction for today (use it loosely): {seed}.
