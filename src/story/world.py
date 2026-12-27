@@ -344,6 +344,7 @@ def merge_static(before):
 
 
 def build(setting, night=False, snow=False, rain=False, seed=1):
+    _M.clear()  # each scene starts from a fresh Blender file, so old materials are gone
     before = set(bpy.context.scene.objects)
     info = _build(setting, night, snow, rain, seed)
     try:
