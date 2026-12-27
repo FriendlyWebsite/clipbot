@@ -18,7 +18,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  SHARDS: "10"
+  SHARDS: "20"
 
 jobs:
   # 1) write the story and record the voice
@@ -55,15 +55,15 @@ jobs:
           path: out/
           retention-days: 2
 
-  # 2) render the 3D frames on 10 machines at once (each takes its share of the frames)
+  # 2) render the 3D frames on 20 machines at once (each takes its share of the frames)
   render:
     needs: prep
     runs-on: ubuntu-latest
-    timeout-minutes: 70
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
       - uses: actions/checkout@v4
         with:
