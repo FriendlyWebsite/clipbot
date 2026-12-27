@@ -1,0 +1,168 @@
+name: Long Episode (8+ min, twice a week)
+
+on:
+  schedule:
+    - cron: "5 18 * * 3,6"   # Wed + Sat; done ~1.5-2 h later (~3-4 PM US Eastern), before the daily Short starts
+  workflow_dispatch:
+    inputs:
+      post:
+        description: "Post the episode to YouTube when done (untick to only make it)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: story
+  cancel-in-progress: false
+
+env:
+  SHARDS: "20"
+  STORY_MODE: long
+  STORY_ASPECT: wide
+
+jobs:
+  # 1) write the exclusive long story (6 chapters) and record the voice
+  prep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pip install edge-tts piper-tts pillow numpy requests google-api-python-client google-auth
+      - name: Learn from past views
+        run: python src/story/post.py learn
+        continue-on-error: true
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_STORY_REFRESH_TOKEN: ${{ secrets.YT_STORY_REFRESH_TOKEN }}
+      - name: Write the story and record the voice
+        run: python src/story/build.py out --stage=prep
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_STORY_REFRESH_TOKEN: ${{ secrets.YT_STORY_REFRESH_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prep
+          path: out/
+          retention-days: 2
+
+  # 2) render the 3D frames on 20 machines at once (each takes its share of the frames)
+  render:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: sudo apt-get update && sudo apt-get install -y fonts-dejavu-core libgl1 libegl1 libxi6 libxkbcommon0 libsm6 libxext6 libxrender1 libxxf86vm1 libxfixes3
+      - run: pip install bpy pillow numpy
+      - name: Free 3D models (Kenney, CC0/MIT)
+        continue-on-error: true
+        run: |
+          for r in Starter-Kit-City-Builder Starter-Kit-Racing Starter-Kit-3D-Platformer; do
+            git clone -q --depth 1 https://github.com/KenneyNL/$r /tmp/kn_$r || true
+          done
+      - uses: actions/download-artifact@v4
+        with:
+          name: prep
+          path: out/
+      - name: Render my share of the frames
+        timeout-minutes: 105  # stop in time to still upload what was rendered (gaps get filled when stitching)
+        run: python src/story/build.py out --stage=render --shard=${{ matrix.shard }}/${{ env.SHARDS }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frames-${{ matrix.shard }}
+          path: out/frames/
+          retention-days: 1
+          if-no-files-found: ignore
+
+  # 3) stitch the frames, add voice, music and captions, build the episode, then post
+  assemble:
+    needs: [prep, render]
+    if: ${{ always() && needs.prep.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - run: pip install pillow numpy opencv-python-headless requests google-api-python-client google-auth
+      - uses: actions/download-artifact@v4
+        with:
+          name: prep
+          path: out/
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          path: out/frames/
+          merge-multiple: true
+      - name: Make the long story video
+        run: python src/story/build.py out --stage=assemble
+      - name: Build the full episode (story + bonus series + chapters + thumbnail)
+        run: python src/story/episode.py out
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: episode
+          path: |
+            out/episode.mp4
+            out/episode.json
+            out/thumb.jpg
+            out/story.json
+          if-no-files-found: ignore
+      - name: Share preview on Telegram
+        if: ${{ always() && github.event_name != 'schedule' && inputs.post != true }}
+        continue-on-error: true
+        run: |
+          [ -f out/episode.mp4 ] || exit 0
+          TITLE=$(python -c "import json;print(json.load(open('out/episode.json'))['title'])" 2>/dev/null || echo "Episode")
+          SIZE=$(stat -c %s out/episode.mp4)
+          if [ "$SIZE" -lt 49000000 ]; then
+            curl -s -F chat_id="$TG_CHAT_ID" -F supports_streaming=true -F video=@out/episode.mp4 \
+              -F caption="🧪 Test long episode (NOT posted): $TITLE" "https://api.telegram.org/bot$TG_BOT_TOKEN/sendVideo" > /dev/null
+          else
+            curl -s -d chat_id="$TG_CHAT_ID" --data-urlencode text="🧪 Test long episode ready (too big for Telegram, see the GitHub run's 'episode' download): $TITLE" \
+              "https://api.telegram.org/bot$TG_BOT_TOKEN/sendMessage" > /dev/null
+          fi
+        env:
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+      - name: Post the episode
+        if: ${{ github.event_name == 'schedule' || inputs.post }}
+        run: python src/story/post_long.py out
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_STORY_REFRESH_TOKEN: ${{ secrets.YT_STORY_REFRESH_TOKEN }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+      - if: always()
+        run: |
+          [ -f episodes_state.json ] || exit 0
+          python src/save_state.py "Long episode update" episodes_state.json

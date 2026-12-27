@@ -129,6 +129,26 @@ jobs:
             out/story.json
             out/meta.json
           if-no-files-found: ignore
+      - name: Keep the previous posted Short in the library (for long episodes)
+        if: always()
+        continue-on-error: true
+        run: |
+          git fetch -q --depth 1 origin previews || exit 0
+          git show origin/previews:story.json > /tmp/prev_story.json 2>/dev/null || exit 0
+          NAME=$(python - <<'PY'
+          import json
+          p = json.load(open("/tmp/prev_story.json"))
+          s = json.load(open("stories_state.json")) if __import__("os").path.exists("stories_state.json") else {}
+          posted = any(x.get("title") == p.get("title") for x in s.get("stories", []))
+          print(f"{p['series']}-p{p['part']}.mp4" if posted and p.get("series") else "")
+          PY
+          )
+          [ -n "$NAME" ] || exit 0
+          gh release view library >/dev/null 2>&1 || gh release create library --title "Video library" --notes "Finished Shorts kept for the long episodes"
+          gh release view library --json assets -q '.assets[].name' | grep -qx "$NAME" && exit 0
+          git show origin/previews:final.mp4 > "/tmp/$NAME" && gh release upload library "/tmp/$NAME" --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Share preview (Telegram + previews branch)
         if: always()
         continue-on-error: true
@@ -158,6 +178,16 @@ jobs:
           YT_STORY_REFRESH_TOKEN: ${{ secrets.YT_STORY_REFRESH_TOKEN }}
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+      - name: Save this Short in the library (for long episodes)
+        if: ${{ success() && (github.event_name == 'schedule' || inputs.post) }}
+        continue-on-error: true
+        run: |
+          NAME=$(python -c "import json;m=json.load(open('out/meta.json'));print(f\"{m['series']}-p{m['part']}.mp4\" if m.get('series') else '')")
+          [ -n "$NAME" ] || exit 0
+          gh release view library >/dev/null 2>&1 || gh release create library --title "Video library" --notes "Finished Shorts kept for the long episodes"
+          cp out/final.mp4 "/tmp/$NAME" && gh release upload library "/tmp/$NAME" --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Post to Instagram too
         if: ${{ (github.event_name == 'schedule' || inputs.post) && hashFiles('out/preview_sha.txt') != '' }}
         continue-on-error: true
