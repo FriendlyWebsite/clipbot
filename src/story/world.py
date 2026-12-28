@@ -316,9 +316,9 @@ def sky(kind):
                     rot=(math.radians(50 if kind == "day" else 78), 0, math.radians(35)))
         sun.data.angle = math.radians(2.5)
     elif kind == "night":
-        bg.inputs["Color"].default_value = (0.012, 0.018, 0.04, 1)
+        bg.inputs["Color"].default_value = (0.018, 0.028, 0.07, 1)
         bg.inputs["Strength"].default_value = 1.0
-        moon = light("SUN", (0, 0, 30), 0.35, color=(0.6, 0.7, 1.0), rot=(math.radians(55), 0, math.radians(-30)))
+        moon = light("SUN", (0, 0, 30), 0.75, color=(0.6, 0.7, 1.0), rot=(math.radians(55), 0, math.radians(-30)))
         moon.data.angle = math.radians(1)
     elif kind == "space":
         bg.inputs["Color"].default_value = (0.002, 0.002, 0.008, 1)
@@ -365,7 +365,7 @@ def _build(setting, night=False, snow=False, rain=False, seed=1):
         sky("space" if setting == "space" else "night" if night else "golden" if rnd.random() < 0.25 else "day")
     else:
         sky("interior")
-    bpy.context.scene.view_settings.exposure = -1.1 if (snow and outdoor and not night) else -0.4 if outdoor and not night else 0.0
+    bpy.context.scene.view_settings.exposure = -1.1 if (snow and outdoor and not night) else -0.4 if outdoor and not night else 0.25 if night else 0.0
     ground_snow = snow and outdoor
     if setting in ("street", "city_night"):
         _street(night, ground_snow, rnd, lights)

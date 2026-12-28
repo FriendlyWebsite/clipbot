@@ -227,6 +227,9 @@ def clean(story):
             "actors": actors, "props": props,
             "effect": s.get("effect") if s.get("effect") in V.EFFECTS else "none",
         })
+        if scenes[-1]["effect"] == "none" and re.search(r"\b(night|dark|midnight|moon|moonlight)\b",
+                                                         scenes[-1]["narration"], re.I):
+            scenes[-1]["effect"] = "night"  # the picture must match the words
     rule = re.sub(r"\s+", " ", str(story.get("rule", ""))).strip()
     if scenes and rule and not scenes[0]["narration"].lower().startswith("in this world"):
         scenes[0]["narration"] = rule

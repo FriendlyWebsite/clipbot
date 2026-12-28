@@ -324,7 +324,7 @@ OVERLAY = False  # set per render: characters on AI backgrounds keep their faces
 
 
 def angle_of(facing):
-    return {"camera": 0.0, "left": -math.pi / 2, "right": math.pi / 2, "away": math.pi,
+    return {"camera": 0.0, "left": -math.pi / 2, "right": math.pi / 2, "away": math.pi * 0.45,  # never a full back view: keep the face readable
             "each_other": 0.0}.get(facing, 0.0)
 
 
