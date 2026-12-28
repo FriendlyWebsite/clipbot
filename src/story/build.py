@@ -53,8 +53,8 @@ def wrap(text, width=22):
     return "\\N".join(lines)
 
 
-STYLES_TALL = """Style: Cap,{F},96,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,1,0,0,0,100,100,0,0,1,9,3,2,60,60,340,1
-Style: Hot,{F},96,&H0000E5FF,&H0000E5FF,&H00000000,&H96000000,1,0,0,0,100,100,0,0,1,9,3,2,60,60,340,1
+STYLES_TALL = """Style: Cap,{F},96,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,1,0,0,0,100,100,0,0,1,9,3,2,90,150,640,1
+Style: Hot,{F},96,&H0000E5FF,&H0000E5FF,&H00000000,&H96000000,1,0,0,0,100,100,0,0,1,9,3,2,90,150,640,1
 Style: Rule,{F},70,&H00FFFFFF,&H00FFFFFF,&H00000000,&HB4000000,1,0,0,0,100,100,0,0,3,14,0,8,70,70,170,1
 Style: Part,{F},58,&H00FFFFFF,&H00FFFFFF,&H000000E6,&H000000E6,1,0,0,0,100,100,0,0,3,16,0,8,70,70,120,1
 Style: Next,{F},104,&H00FFFFFF,&H00FFFFFF,&H000000E6,&H000000E6,1,0,0,0,100,100,0,0,3,26,0,5,60,60,0,1
@@ -84,7 +84,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     t0 = 0.0
     rule_end = timings["scenes"][0]["duration"] + 1.2 if timings["scenes"] else 4
     lines.append(f"Dialogue: 2,{ass_time(0)},{ass_time(rule_end)},Rule,,0,0,0,,{{\\fad(150,300)}}"
-                 f"{esc(wrap(story['rule'].upper(), 24))}")
+                 f"{esc(wrap((story.get('hook') or story['rule']).upper(), 24))}")
     starts, acc = [], 0.0
     for sc in timings["scenes"]:
         starts.append(acc)

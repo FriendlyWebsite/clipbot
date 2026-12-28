@@ -132,6 +132,16 @@ The animator can ONLY draw what is listed here, so every scene must use these ex
   "look": "fixed visual description used for EVERY picture of them, e.g. 'boy avatar, messy black hair, red hoodie,
   blue jeans, white sneakers'"}}
 
+SHORTS CRAFT (follow exactly):
+- One thought: the whole story proves ONE idea about the rule. If you have two ideas, keep the one you can SHOW.
+- First 2 seconds: the first scene SHOWS the rule's effect at once (the number over a head, the rain over a crying
+  kid...) and the first sentence works without any greeting or "hey guys". Also give "hook": the on-screen text for
+  the first 2 seconds, 2-6 words, readable with the sound off (e.g. "TEARS MAKE IT RAIN").
+- Count words: people hear about 2.5 words per second. Cut words, never cut the story's pauses.
+- A new scene only when there is something NEW to see (not every sentence).
+- The last scene's picture echoes the first scene (same place or same visual), so the loop feels complete and people
+  rewatch. Stop as soon as the thought is complete.
+
 PICTURES: every scene also has "shots": 1-3 camera shots that an AI image model will draw in a polished Roblox 3D
 style, cut together with camera movement. Make them cinematic and varied (close-ups on faces for emotion, wide
 establishing shots, over-the-shoulder, low angle for power, high angle for weakness, reaction shots). Each shot:
@@ -141,7 +151,7 @@ mood. Show the rule visually (the bricks, the numbers, the glow...)", "who": [ac
 and the twist; slow "push_in" for emotional moments. Around 20-24 shots in the whole story.
 
 Return ONLY JSON:
-{{"rule": "In this world, ...", "ending": "one sentence: how the story ends and why it is satisfying", "title": "In This World, <short hook> <one emoji>" (max 60 chars, no hashtags),
+{{"rule": "In this world, ...", "hook": "2-6 word on-screen text", "ending": "one sentence: how the story ends and why it is satisfying", "title": "In This World, <short hook> <one emoji>" (max 60 chars, no hashtags),
  "description": "one sentence teaser + question for comments", "mood": "funny|emotional|eerie|wholesome",
  "characters": [...],
  "scenes": [{{"narration": "...", "setting": "...", "shot": "...", "focus": "<actor id>", "actors": [...],
@@ -221,7 +231,9 @@ def clean(story):
     if scenes and rule and not scenes[0]["narration"].lower().startswith("in this world"):
         scenes[0]["narration"] = rule
     title = re.sub(r"#\w+", "", str(story.get("title", ""))).strip()[:70] or rule[:60]
-    return {"rule": rule, "title": title, "description": str(story.get("description", ""))[:300],
+    hook = re.sub(r"[^\w '!?,.-]", "", str(story.get("hook") or "")).strip()
+    hook = " ".join(hook.split()[:6])
+    return {"rule": rule, "hook": hook, "title": title, "description": str(story.get("description", ""))[:300],
             "mood": story.get("mood") if story.get("mood") in ("funny", "emotional", "eerie", "wholesome") else "emotional",
             "ending": str(story.get("ending", ""))[:300], "characters": chars, "scenes": scenes}
 
@@ -341,7 +353,7 @@ apply to the LAST part only; parts 1-2 must end on cliffhangers.)
 - Same characters (same ids) in every part.
 
 Return ONLY JSON:
-{{"rule": "In this world, ...", "series_name": "2-4 word name of this story, e.g. 'The Brick Liar'",
+{{"rule": "In this world, ...", "hook": "2-6 word on-screen text for part 1", "series_name": "2-4 word name of this story, e.g. 'The Brick Liar'",
  "ending": "one sentence: how part {PARTS} ends and why it is satisfying",
  "title": "In This World, <short hook> <one emoji>" (max 50 chars, no hashtags, no part number),
  "description": "one sentence teaser + question for comments", "mood": "funny|emotional|eerie|wholesome",
