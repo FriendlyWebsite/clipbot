@@ -595,7 +595,7 @@ def main():
     out = Path(sys.argv[1])
     state = load_state()
     queue = state.get("series_queue") or []
-    if queue and os.environ.get("STORY_MODE") != "long":  # the next part of a series that is already running
+    if queue and os.environ.get("STORY_MODE") != "long" and os.environ.get("STORY_FRESH") != "1":  # the next part of a series that is already running
         story = queue[0]
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(story, indent=2, ensure_ascii=False))
