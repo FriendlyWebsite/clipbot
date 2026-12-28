@@ -9,6 +9,10 @@ on:
         description: "Post to YouTube when done (untick to only make the video)"
         type: boolean
         default: true
+      fresh:
+        description: "Write a brand-new story (ignore the queued next part) - for test samples"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -45,6 +49,7 @@ jobs:
         run: python src/story/build.py out --stage=prep
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          STORY_FRESH: ${{ inputs.fresh && '1' || '' }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
