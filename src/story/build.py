@@ -97,7 +97,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     part, parts = story.get("part"), story.get("parts")
     total_t = sum(sc["duration"] for sc in timings["scenes"])
     if part and parts:
-        # a small red "PART 2/3" badge after the rule card, and a big "PART 3 >" card at the end to send viewers on
+        # a small red "PART 1/2" badge after the rule card, and a big "PART 2 >" card at the end to send viewers on
         lines.append(f"Dialogue: 2,{ass_time(rule_end)},{ass_time(max(rule_end, total_t - 2.6))},Part,,0,0,0,,"
                      f"PART {part}/{parts}")
         if part < parts:

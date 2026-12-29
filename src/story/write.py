@@ -334,11 +334,11 @@ Be harsh: most stories are a 5 or 6."""
         return True, "editor check skipped"
 
 
-PARTS = 3
+PARTS = 2
 
 
 def series_prompt(past, seed, guidance, trends):
-    """Same rules as one story, but told as a 3-part series so viewers come back for the next part."""
+    """Same rules as one story, but told as a 2-part series so viewers come back for the next part."""
     base = prompt(past, seed, guidance, trends)
     head = base.split("PICTURES:")[0]
     head = head.replace("9-12 scenes, 110-150 words in total\n  (about 50 seconds when read aloud)",
@@ -346,13 +346,13 @@ def series_prompt(past, seed, guidance, trends):
     return head + f"""
 THIS IS A {PARTS}-PART SERIES (each part is its own Short, posted one day apart). Plan the WHOLE story first, then
 split it so each part is satisfying to watch but makes people NEED the next part. (The "proper ending" rules above
-apply to the LAST part only; parts 1-2 must end on cliffhangers.)
+apply to the LAST part only; part 1 must end on a cliffhanger.)
 - Part 1: scene 1 is exactly the rule. Setup + trouble starts. Last scene = a cliffhanger: a shocking reveal or an
   impossible choice, said as a statement (not a question), e.g. "Then Mia's number hit zero."
-- Part 2: scene 1 = the rule again in a few words + one-line recap ("In this world, lies put bricks on your head. Leo
-  just told the biggest lie of his life."). Things get much worse, a big reveal, and a stronger cliffhanger at the end.
-- Part {PARTS}: scene 1 = short rule + recap. Climax, the twist, and a COMPLETE, satisfying ending following all the
-  ending rules above (last line must sound like an ending; no cliffhanger, no question).
+- Part 2 (the last part): scene 1 = the rule again in a few words + one-line recap ("In this world, lies put bricks
+  on your head. Leo just told the biggest lie of his life."). Things get worse, then the climax, the twist, and a
+  COMPLETE, satisfying ending following all the ending rules above (last line must sound like an ending; no
+  cliffhanger, no question). The whole story is finished after part 2.
 - Same characters (same ids) in every part.
 
 Return ONLY JSON:
