@@ -71,15 +71,37 @@ def load_state():
         return {"stories": []}
 
 
+# words every "In this world..." rule shares; they must not make two different ideas look the same
+STOP = {"this", "world", "every", "time", "times", "your", "yours", "when", "whenever", "that", "they", "them",
+        "their", "with", "from", "have", "has", "into", "turns", "turn", "gets", "get", "will", "would", "what",
+        "where", "which", "there", "then", "than", "just", "only", "each", "someone", "something", "people",
+        "person", "everyone", "anyone", "makes", "make", "becomes", "become", "starts", "start", "part", "story",
+        "you", "the", "and", "are", "for", "can", "his", "her", "its", "one", "has", "was", "not", "but", "all",
+        "out", "who", "how", "why", "any", "way", "own", "new", "day", "off", "too", "now", "see", "let", "yes"}
+
+
+def _stem(w):
+    if w.endswith("ies") and len(w) > 4:
+        return w[:-3] + "y"
+    if w.endswith(("sses", "xes", "zes", "ches", "shes")):
+        return w[:-2]
+    for end in ("ing", "ed", "s"):
+        if w.endswith(end) and len(w) - len(end) >= 4:
+            return w[:-len(end)]
+    return w
+
+
 def words(t):
-    return {w for w in re.findall(r"[a-z]+", (t or "").lower()) if len(w) > 3}
+    return {_stem(w) for w in re.findall(r"[a-z]+", (t or "").lower()) if len(w) >= 3 and w not in STOP}
 
 
 def too_similar(rule, past):
+    """Same idea = at least 2 shared key words AND most of the shorter one's key words."""
     A = words(rule)
     for p in past:
         B = words(p)
-        if A and B and len(A & B) / min(len(A), len(B)) >= 0.6:
+        shared = len(A & B)
+        if A and B and shared >= 2 and shared / min(len(A), len(B)) >= 0.6:
             return p
     return None
 
@@ -614,8 +636,8 @@ def main_series(out, key, state):
     guidance = state.get("guidance", "")
     trends = trending()
     print(f"{len(trends)} trending stories for inspiration", flush=True)
-    last_err = None
-    for attempt in range(8):
+    last_err, fallback = None, None
+    for attempt in range(12):
         seed = random.choice(SEEDS)
         try:
             raw = json.loads(call_gemini(key, series_prompt(past, seed, guidance, trends), 0.95))
@@ -632,15 +654,17 @@ def main_series(out, key, state):
             print(f"too close to an old story ({dup}); trying again", flush=True)
             past.append(rule)
             continue
-        copy = too_similar(rule, [re.sub(r"\(\d[\d,]* views\)$", "", t) for t in trends])
-        if copy:
-            print(f"too close to a trending video ({copy}); trying again", flush=True)
-            continue
         if not all(valid(p) for p in parts):
             print("a part didn't fit the format; trying again", flush=True)
             continue
+        fallback = fallback or parts
+        copy = too_similar(rule, [re.sub(r"\(\d[\d,]* views\)$", "", t) for t in trends])
+        if copy:
+            print(f"too close to a trending video ({copy}); trying again", flush=True)
+            past.append(rule)
+            continue
         good, why = series_ok(key, parts)
-        if not good and attempt < 7:
+        if not good and attempt < 11:
             print("series rejected by editor (" + why + "); trying again", flush=True)
             continue
         meta_seo = seo(key, parts[0], trends, "short")
@@ -652,6 +676,16 @@ def main_series(out, key, state):
         (out.parent / "series_rest.json").write_text(json.dumps(parts[1:], indent=2, ensure_ascii=False))
         print("rule:", rule, "| series:", parts[0]["series_name"], "|",
               [len(p["scenes"]) for p in parts], "scenes per part | editor:", why, flush=True)
+        return
+    if fallback:  # never miss a day: use the first complete story we got
+        print("no perfect story after 12 tries; using the first complete one", flush=True)
+        parts = fallback
+        meta_seo = seo(key, parts[0], trends, "short")
+        for p in parts:
+            apply_seo(p, meta_seo, p["part"])
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(parts[0], indent=2, ensure_ascii=False))
+        (out.parent / "series_rest.json").write_text(json.dumps(parts[1:], indent=2, ensure_ascii=False))
         return
     raise SystemExit(f"could not write a usable series: {last_err}")
 
