@@ -151,8 +151,8 @@ def plane_with_texture(name, path, w, h, loc, parent=None, rot=(math.pi / 2, 0, 
 
 
 # ---------------------------------------------------------------- faces
-def face_texture(emotion, skin, variant=""):
-    path = TEX / f"face_{emotion}_{variant}_{skin.lstrip('#')}.png"
+def face_texture(emotion, skin, variant="", glasses=False):
+    path = TEX / f"face_{emotion}_{variant}_{skin.lstrip('#')}{'_g' if glasses else ''}.png"
     if path.exists():
         return path
     S = 256
@@ -228,6 +228,10 @@ def face_texture(emotion, skin, variant=""):
         d.rectangle((164, ey + 20, 176, 230), fill=(80, 160, 255))
     if e == "scared":
         d.ellipse((196, 40, 220, 76), fill=(120, 190, 255))
+    if glasses:  # see-through frames: the eyes stay visible
+        d.rounded_rectangle((58, ey - 32, 112, ey + 30), 10, outline=(25, 25, 25), width=7)
+        d.rounded_rectangle((144, ey - 32, 198, ey + 30), 10, outline=(25, 25, 25), width=7)
+        d.line((112, ey - 6, 144, ey - 6), fill=(25, 25, 25), width=6)
     im.save(path)
     return path
 
@@ -267,7 +271,7 @@ class Character:
         emo = emotion if emotion in EMOTIONS else "neutral"
         self.faces = {}
         for v in ("", "blink", "talk"):
-            ft = face_texture(emo, skin, v)
+            ft = face_texture(emo, skin, v, spec.get("accessory") == "glasses")
             self.faces[v] = plane_with_texture(f"{self.id}_face{v}", ft, 1.12, 1.08, (0, -0.64, 4.62), self.neck)
         # hair
         if style == "short":
@@ -290,8 +294,6 @@ class Character:
         accessory = spec.get("accessory")
         if accessory == "crown":
             cyl(f"{self.id}_crown", 0.55, 0.4, (0, 0, 5.55), "#f5c518", self.neck, verts=8)
-        elif accessory == "glasses":
-            box(f"{self.id}_glasses", (1.1, 0.06, 0.25), (0, -0.67, 4.75), "#111111", self.neck)
         elif accessory == "halo":
             bpy.ops.mesh.primitive_torus_add(major_radius=0.55, minor_radius=0.07, location=(0, 0, 5.8))
             t = bpy.context.object
@@ -328,8 +330,8 @@ def angle_of(facing):
             "each_other": 0.0}.get(facing, 0.0)
 
 
-def animate(ch, action, n, x0, x1, facing, partner_dx=0.0):
-    """Keyframe one action over n frames. x0 -> x1 is the walk path along x."""
+def animate(ch, action, n, x0, x1, facing, partner_dx=0.0, y0=0.0, y1=0.0):
+    """Keyframe one action over n frames. x0 -> x1 (and y0 -> y1) is the walk path."""
     k = ch.key
     step = 1
     for f in range(1, n + 2, step):
@@ -354,6 +356,8 @@ def animate(ch, action, n, x0, x1, facing, partner_dx=0.0):
             if x1 != x0:
                 turn = 0.95 if OVERLAY else math.pi / 2
                 face = turn if x1 > x0 else -turn
+            elif y1 != y0:
+                face = 0.0
         elif action == "run":
             s2 = math.sin(t * 2 * math.pi * 2.8)
             leg_l, leg_r = 0.9 * s2, -0.9 * s2
@@ -383,12 +387,21 @@ def animate(ch, action, n, x0, x1, facing, partner_dx=0.0):
             arm_l = arm_r = -2.7 if action == "celebrate" else -0.4
             arm_lz, arm_rz = (0.3, -0.3)
             head_rx = -0.2 * abs(math.sin(t * 9))
-        elif action in ("shocked", "scared"):
-            jolt = min(1.0, u * 6)
-            arm_l = arm_r = -2.4 * jolt
-            arm_lz, arm_rz = 0.6 * jolt, -0.6 * jolt
-            z = 0.6 * math.sin(min(1.0, u * 4) * math.pi) if action == "shocked" else 0.04 * math.sin(t * 40)
-            x = x0 - (0.6 * jolt if action == "scared" else 0)
+        elif action == "shocked":  # a quick flinch back, hands come up to the chest, then settle
+            jolt = min(1.0, u * 7)
+            settle = 1.0 - 0.35 * min(1.0, max(0.0, u - 0.35) * 2)
+            arm_l = arm_r = -1.35 * jolt * settle
+            arm_lz, arm_rz = -0.35 * jolt, 0.35 * jolt
+            body_rx = -0.18 * jolt * settle
+            head_rx = -0.12 * jolt
+            z = 0.25 * math.sin(min(1.0, u * 5) * math.pi)
+        elif action == "scared":  # hands held close, trembling, one small step back
+            jolt = min(1.0, u * 5)
+            arm_l = arm_r = -1.6 * jolt
+            arm_lz, arm_rz = -0.55 * jolt, 0.55 * jolt
+            body_rx = 0.1 * jolt
+            z = 0.03 * math.sin(t * 40)
+            x = x0 - 0.5 * jolt * (1 if x0 >= 0 else -1) * -1
         elif action == "sit":
             leg_l = leg_r = -1.57
             z = -1.0
@@ -413,9 +426,12 @@ def animate(ch, action, n, x0, x1, facing, partner_dx=0.0):
             arm_l = arm_r = -1.5
             arm_lz, arm_rz = -0.5, 0.5
             x = x0 + partner_dx * min(1.0, u * 2.5)
-        elif action == "talk":
-            head_rx = 0.12 * math.sin(t * 2 * math.pi * 2.2)
-            arm_r = -0.6 - 0.4 * abs(math.sin(t * 3))
+        elif action == "talk":  # both hands gesture a little, head nods, weight shifts
+            head_rx = 0.08 * math.sin(t * 2 * math.pi * 1.7)
+            arm_r = -0.35 - 0.45 * max(0.0, math.sin(t * 3.1))
+            arm_l = -0.15 - 0.35 * max(0.0, math.sin(t * 2.3 + 1.7))
+            arm_rz, arm_lz = 0.15, 0.1
+            face = facing + 0.08 * math.sin(t * 1.3)
         elif action == "think":
             arm_r = -2.2
             arm_rz = 0.9
@@ -436,12 +452,15 @@ def animate(ch, action, n, x0, x1, facing, partner_dx=0.0):
             sc = max(0.001, 1.0 - min(1.0, max(0.0, u - 0.4) * 2.5))
         elif action == "appear":
             sc = max(0.001, min(1.0, u * 2.5))
-        else:  # idle / glow
-            z = 0.04 * math.sin(t * 2.2)
+        else:  # idle / glow: breathing, a small weight shift and the odd glance around
+            z = 0.03 * math.sin(t * 2.2)
             arm_l = 0.06 * math.sin(t * 2.2)
             arm_r = -arm_l
+            head_rx = 0.04 * math.sin(t * 0.9)
+            face = facing + 0.12 * math.sin(t * 0.7)
         base = ch.scale
-        k(ch.root, "location", f, (x, ch.root.location.y, 0))
+        y = y0 + (y1 - y0) * u if action in ("walk", "run", "push", "carry") else y0
+        k(ch.root, "location", f, (x, y, 0))
         k(ch.root, "rotation_euler", f, (0, 0, face))
         k(ch.root, "scale", f, (base * sc,) * 3)
         k(ch.body, "location", f, (0, 0, z))
@@ -624,7 +643,7 @@ def prop(p, actors, n):
     count = max(1, min(8, int(p.get("count", 1) or 1)))
     on = p.get("on")
     target = actors.get(on)
-    pos = {"left": -4, "center": 0, "right": 4}.get(p.get("pos"), 0)
+    pos = {"left": -4, "center": 0, "right": 4}.get(p.get("pos"), 0)  # 0 = "center" / not given
     label = str(p.get("label", ""))[:28]
     if t in ("label_above", "number_above", "counter") and target:
         path = text_texture(label or "?", TEX / f"lbl_{abs(hash(label))}.png", fg=(255, 255, 120, 255))
@@ -634,6 +653,55 @@ def prop(p, actors, n):
         c.use_offset = True
         o.location = (0, -0.4, 7.0 * target.scale)
         return [o]
+    side = pos if pos else (3.6 if not target or target.root.location.x <= 0 else -3.6)
+    tx = target.root.location.x if target else 0.0
+
+    def local(o, parent, loc):  # stick o to a body part, in that part's own space
+        o.parent = parent
+        o.location = loc
+        return o
+
+    if t == "mirror":  # a standing mirror beside the character, with a real reflective glass
+        mx = tx + (2.6 if tx <= 0 else -2.6) if target else side
+        box("mirror_frame", (2.0, 0.25, 4.2), (mx, 0.6, 2.3), "#5b3a1e", None, 0.05)
+        g = box("mirror_glass", (1.7, 0.1, 3.8), (mx, 0.45, 2.35), "#dbeafe")
+        try:
+            b = g.active_material.node_tree.nodes.get("Principled BSDF")
+            b.inputs["Metallic"].default_value = 1.0
+            b.inputs["Roughness"].default_value = 0.04
+        except Exception:
+            pass
+        return [g]
+    if t == "computer":  # a desk with a glowing laptop, in front of whoever uses it
+        cx, cy = (tx, -1.7) if target else (side, 1.2)
+        box("desk", (3.4, 1.6, 0.18), (cx, cy, 2.05), "#8b5a2b", None, 0.03)
+        for lx in (-1.5, 1.5):
+            box("deskleg", (0.18, 1.4, 2.0), (cx + lx, cy, 1.0), "#5c3b1c")
+        box("laptop", (1.5, 1.0, 0.08), (cx, cy, 2.18), "#374151")
+        scr = box("screen", (1.5, 0.08, 1.0), (cx, cy + 0.5, 2.7), "#93c5fd", rot=(-0.25, 0, 0))
+        try:
+            b = scr.active_material.node_tree.nodes.get("Principled BSDF")
+            b.inputs["Emission Color"].default_value = (0.5, 0.75, 1.0, 1)
+            b.inputs["Emission Strength"].default_value = 2.5
+        except Exception:
+            pass
+        return [scr]
+    if t in ("book", "flower") and target:  # held in the right hand
+        if t == "book":
+            o = local(box("book", (0.9, 0.25, 1.2), (0, 0, 0), "#b91c1c", None, 0.02), target.sh_r, (0, -0.55, -1.9))
+        else:
+            o = local(cyl("stem", 0.05, 1.2, (0, 0, 0), "#15803d"), target.sh_r, (0, -0.55, -1.7))
+            local(sphere("bloom", 0.35, (0, 0, 0), "#f472b6"), target.sh_r, (0, -0.55, -1.05))
+        return [o]
+    if t == "bag" and target:  # backpack on the back
+        o = local(box("bag", (1.6, 0.7, 1.7), (0, 0, 0), "#2563eb", None, 0.08), target.torso, (0, 0.85, 1.05))
+        local(box("bagpocket", (1.0, 0.25, 0.7), (0, 0, 0), "#1d4ed8", None, 0.05), target.torso, (0, 1.25, 0.8))
+        return [o]
+    if t == "ball":
+        return [sphere("ball", 0.6, (side if not target else tx + 1.8, -0.8, 0.6), "#f97316")]
+    if t == "stone" and not target:
+        return [sphere("stone", 0.7, (side + (i - (count - 1) / 2) * 1.5, -0.6, 0.5), "#6b7280", scale=(1.2, 1, 0.75))
+                for i in range(count)]
     objs = []
     for i in range(count):
         if target:
@@ -694,6 +762,8 @@ def prop(p, actors, n):
             o.data.materials.append(mat("#a855f7"))
             objs.append(o)
             break
+        elif t == "stone":  # stones piling up on someone
+            objs.append(sphere("stone", 0.5, (base[0], base[1], base[2] + 0.45), "#6b7280", par, scale=(1.2, 1, 0.75)))
         elif t == "box":
             objs.append(box("crate", (1.6, 1.6, 1.6), (base[0], base[1], base[2] + 0.8), "#b45309", par, 0.05))
         elif t == "text" and label:
@@ -912,16 +982,18 @@ def render_scene(i, scene, chars, duration, out_dir, fast=False, overlay=False, 
         top, bottom = ("#000000", "#000000") if overlay else build_set(setting)
     actors = {}
     acts = [a for a in scene.get("actors", []) if a.get("id") in chars][:4]
-    xs = {"left": -2.3, "center": 0.0, "right": 2.3, "far_left": -4.4, "far_right": 4.4}
-    used = set()
+    # spread people out so arms never overlap: keep the left-to-right order asked for, but space them evenly
+    order = {"far_left": 0, "left": 1, "center": 2, "right": 3, "far_right": 4}
+    acts = sorted(acts, key=lambda a: (order.get(a.get("pos"), 2), acts.index(a)))
+    slots = {1: [0.0], 2: [-2.2, 2.2], 3: [-3.3, 0.0, 3.3], 4: [-4.5, -1.5, 1.5, 4.5]}[max(1, len(acts))]
+    GAP = 2.9  # centre-to-centre distance two characters need (body + arms)
+    moving = {"walk", "run", "push", "carry"}
+    taken = [(slots[j], slots[j]) for j, a in enumerate(acts)  # (lo, hi) x-ranges already used by someone
+             if (a.get("action") if a.get("action") in ACTIONS else "idle") not in moving]
     for j, a in enumerate(acts):
-        pos = a.get("pos") if a.get("pos") in xs else ["center", "left", "right", "far_left"][j % 4]
-        if pos in used:
-            pos = next(p for p in ("left", "right", "far_left", "far_right", "center") if p not in used)
-        used.add(pos)
         emo = a.get("emotion") if a.get("emotion") in EMOTIONS else "neutral"
         ch = Character(chars[a["id"]], emo)
-        x0 = xs[pos]
+        x0 = slots[j]
         action = a.get("action") if a.get("action") in ACTIONS else "idle"
         facing = a.get("facing", "camera")
         if facing == "each_other":
@@ -931,19 +1003,32 @@ def render_scene(i, scene, chars, duration, out_dir, fast=False, overlay=False, 
             if (overlay or cinema) and facing in ("left", "right"):
                 facing_a = math.copysign(0.6, facing_a)
         x1 = x0
-        if action in ("walk", "run", "push", "carry"):
-            dirn = 1 if x0 <= 0 else -1
-            if overlay or cinema:  # stay in frame: cross the middle instead of walking off the side
-                span = 3.4 if action == "run" else 2.6
-                x0 = max(-2.4, min(2.4, x0 - dirn * span / 2))
+        y0 = y1 = 0.0
+        if action in moving:
+            # room to walk = up to the next person on each side (never into them), inside the frame
+            lo = max([h + GAP for l_, h in taken if h <= x0] + [-4.8])
+            hi = min([l_ - GAP for l_, h in taken if l_ >= x0] + [4.8])
+            lo, hi = min(lo, x0), max(hi, x0)
+            span = min(3.4 if action == "run" else 2.6, hi - lo)
+            if span >= 1.2:
+                dirn = 1 if (hi - x0) >= (x0 - lo) else -1   # walk towards the side with more room
+                x0 = max(lo, min(hi - span, x0 - span / 2)) if dirn > 0 else min(hi, max(lo + span, x0 + span / 2))
                 x1 = x0 + dirn * span
-            else:
-                x1 = x0 + (4.5 if action != "run" else 7.0) * dirn
-        ch.place(x0, 0.0, facing_a)
+            else:  # no room sideways: walk towards the camera instead
+                y0, y1 = 1.6, -0.4
+            taken.append((min(x0, x1), max(x0, x1)))
+        ch.place(x0, y0, facing_a)
         partner_dx = 0.0
         if action == "hug" and len(acts) > 1:
-            partner_dx = -x0 * 0.75
-        animate(ch, action, n, x0, x1, facing_a, partner_dx)
+            partner_dx = -x0 * 0.55  # close enough to hug, not inside each other
+        animate(ch, action, n, x0, x1, facing_a, partner_dx, y0, y1)
+        if action == "sit":  # something to sit on, so nobody hovers in the air
+            parts = [((1.9, 1.7, 0.3), (0, 0.25, 0.85), "#6b4f3a"), ((1.9, 0.25, 2.0), (0, 1.05, 1.9), "#6b4f3a")]
+            parts += [((0.18, 0.18, 0.75), (lx, ly, 0.37), "#4a3728") for lx in (-0.8, 0.8) for ly in (-0.5, 1.0)]
+            for size, loc, col in parts:
+                o = box(f"{a['id']}_seat", size, (0, 0, 0), col, None, 0.03)
+                o.parent = ch.root  # in the character's own space: moves and turns with them
+                o.location = loc
         talking = action == "talk"
         face_anim(ch, n, talking, list(words), i * 31 + j)
         actors[a["id"]] = ch

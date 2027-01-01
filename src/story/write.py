@@ -149,6 +149,12 @@ The animator can ONLY draw what is listed here, so every scene must use these ex
   type: {sorted(V.PROPS)}
   Use "label_above" with a short label to show the rule visually (e.g. a number or word floating over a head).
 - effect: ["none","shake","zoom","rain","snow","confetti","sparkle","smoke","money","night","flash"]
+PICTURE MUST MATCH THE WORDS (viewers notice): the setting is exactly where that sentence happens, and it only
+changes when the story moves somewhere (say where: "at home", "in the kitchen", "at school"). Every object the
+narration names that is in the props list MUST be a prop in that scene (a mirror, a clock, a phone, a computer...).
+Pick the action that shows what the sentence says (typing = "sit" with a "computer" prop; looking in the mirror =
+a "mirror" prop next to them). Use "shocked"/"scared" only for real shocks, at most twice per story; otherwise show
+feelings with the face (emotion) and calm actions (talk, think, idle, walk). Only one actor walks at a time.
 - characters: 2-4, each {{"id" (lowercase), "name", "skin" (hex), "shirt" (hex), "pants" (hex), "hair" (hex),
   "hair_style" (short/long/cap/spiky/bun/none), "accessory" (none/crown/glasses/halo/horns), "size" (0.7-1.3),
   "look": "fixed visual description used for EVERY picture of them, e.g. 'boy avatar, messy black hair, red hoodie,
@@ -179,6 +185,63 @@ Return ONLY JSON:
  "scenes": [{{"narration": "...", "setting": "...", "shot": "...", "focus": "<actor id>", "actors": [...],
    "props": [...], "effect": "...", "shots": [...]}}]}}
 The first scene's narration must be exactly the rule sentence."""
+
+
+PLACE_WORDS = [  # narration words -> the set that must be on screen (first match wins)
+    (r"\bkitchen", "kitchen"), (r"\bbedroom|\b(his|her|my|their) bed\b|\bin bed\b", "bedroom"),
+    (r"\bclassroom|\bclass\b|\bteacher", "classroom"), (r"\bschool", "school"),
+    (r"\bhospital|\bdoctor|\bnurse", "hospital"), (r"\boffice|\bboss\b|\bdesk\b|\bco-?workers?\b", "office"),
+    (r"\bshop\b|\bstore\b|\bmarket\b|\bbakery", "shop"), (r"\bpark\b|\bplayground", "park"),
+    (r"\bbeach|\bocean\b|\bthe sea\b|\bsand\b", "beach"), (r"\bforest|\bwoods\b|\bjungle", "forest"),
+    (r"\bcastle|\bking\b|\bqueen\b|\bprincess|\bprince\b", "castle"),
+    (r"\bspace\b|\bplanet|\brocket|\bastronaut", "space"),
+    (r"\bstreet|\broad\b|\bsidewalk|\bbus stop|\bcrosswalk", "street"),
+    (r"\bat home\b|\bhome\b|\bliving room|\bhouse\b|\bsofa\b|\bcouch\b", "house"),
+]
+PROP_WORDS = [  # narration words -> the object that must be visible ("hand" props go to the main actor)
+    (r"\bmirror", "mirror", False), (r"\bclock|\bcountdown|\btimer\b", "clock", False),
+    (r"\bphone\b|\bsmartphone", "phone", True),
+    (r"\bcomputer|\blaptop|\bkeyboard|\btyp(e|es|ed|ing)\b", "computer", True),
+    (r"\bbooks?\b|\bdiary\b|\bnotebook", "book", True), (r"\bballs?\b", "ball", False),
+    (r"\bflowers?\b", "flower", True), (r"\bbackpack|\bschool ?bag|\bbag\b", "bag", True),
+    (r"\bstones?\b|\brocks?\b|\bpebbles?\b", "stone", False), (r"\bcake\b", "cake", False),
+    (r"\bgifts?\b|\bpresents?\b", "gift", False), (r"\bcoins?\b", "coin", False), (r"\bcar\b", "car", False),
+    (r"\bghosts?\b", "ghost", False), (r"\bcrown\b", "crown", False), (r"\bboxe?s?\b", "box", False),
+    (r"\beggs?\b", "egg", False), (r"\bbricks?\b", "brick", False), (r"\bportal\b", "portal", False),
+]
+INDOOR = {"house", "bedroom", "kitchen", "classroom", "school", "hospital", "office", "shop"}
+
+
+def match_picture_to_words(scenes, chars):
+    """Fix scenes whose picture doesn't match the sentence: wrong place, missing objects, too many shock poses."""
+    prev = None
+    shocks = {}
+    for sc in scenes:
+        text = sc["narration"].lower()
+        place = next((st for pat, st in PLACE_WORDS if re.search(pat, text)), None)
+        if place and place in V.SETTINGS:
+            sc["setting"] = place
+        elif prev and sc["setting"] != prev:  # the story didn't say it moved: stay where we were
+            sc["setting"] = prev
+        prev = sc["setting"]
+        have = {p["type"] for p in sc["props"]}
+        main = sc.get("focus") or (sc["actors"][0]["id"] if sc["actors"] else None)
+        for pat, typ, in_hand in PROP_WORDS:
+            if typ in have or len(sc["props"]) >= 3 or typ not in V.PROPS or not re.search(pat, text):
+                continue
+            sc["props"].append({"type": typ, "on": main if in_hand else None, "pos": "right", "count": 1,
+                                "label": ""})
+            have.add(typ)
+            if typ == "computer" and sc["actors"] and sc["actors"][0]["action"] in ("idle", "talk", "shocked"):
+                sc["actors"][0]["action"] = "sit"
+        if sc["effect"] == "night" and sc["setting"] in INDOOR and \
+                not re.search(r"\b(night|dark|midnight|moon|sleep|asleep|bed|lights? out)\b", text):
+            sc["effect"] = "none"  # don't plunge a normal indoor moment into darkness
+        for a in sc["actors"]:  # arms-up shock poses lose their punch if used all the time
+            if a["action"] in ("shocked", "scared"):
+                shocks[a["id"]] = shocks.get(a["id"], 0) + 1
+                if shocks[a["id"]] > 2:
+                    a["action"] = "idle"
 
 
 def clean(story):
@@ -252,6 +315,7 @@ def clean(story):
         if scenes[-1]["effect"] == "none" and re.search(r"\b(night|dark|midnight|moon|moonlight)\b",
                                                          scenes[-1]["narration"], re.I):
             scenes[-1]["effect"] = "night"  # the picture must match the words
+    match_picture_to_words(scenes, chars)
     rule = re.sub(r"\s+", " ", str(story.get("rule", ""))).strip()
     if scenes and rule and not scenes[0]["narration"].lower().startswith("in this world"):
         scenes[0]["narration"] = rule

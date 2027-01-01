@@ -7,5 +7,6 @@ ACTIONS = {"idle", "walk", "run", "jump", "wave", "point", "cry", "laugh", "shoc
 EMOTIONS = {"neutral", "happy", "sad", "angry", "shocked", "scared", "smug", "crying", "sleeping", "laughing",
             "love", "worried", "evil"}
 PROPS = {"brick", "egg", "golden_egg", "coin", "heart", "gift", "sign", "car", "ghost", "crown", "phone", "clock",
-         "cake", "portal", "box", "text", "label_above"}
+         "cake", "portal", "box", "text", "label_above", "mirror", "computer", "book", "ball", "flower", "bag",
+         "stone"}
 EFFECTS = {"none", "shake", "zoom", "rain", "snow", "confetti", "sparkle", "smoke", "money", "night", "flash"}
