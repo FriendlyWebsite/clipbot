@@ -95,6 +95,15 @@ def post(out):
     out = Path(out)
     meta = json.loads((out / "meta.json").read_text())
     state = load_state()
+    if os.environ.get("GITHUB_EVENT_NAME") == "schedule":  # the doctor may already have made today's Short
+        now = datetime.now(timezone.utc)
+        for s_ in state.get("stories", [])[-3:]:
+            try:
+                if now - datetime.fromisoformat(s_["publish_at"]) < timedelta(hours=12):
+                    print("A Short already went up in the last 12 hours; not posting a second one.")
+                    return
+            except (KeyError, ValueError):
+                pass
     yt = youtube()
     if yt is None:
         telegram("🎬 New story video is ready, but the story YouTube channel isn't connected yet "
