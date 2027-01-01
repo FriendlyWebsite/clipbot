@@ -13,6 +13,10 @@ on:
         description: "Write a brand-new story (ignore the queued next part) - for test samples"
         type: boolean
         default: false
+      samples:
+        description: "Render quality (samples per pixel; blank = normal 16, 8 = faster)"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -91,6 +95,8 @@ jobs:
       - name: Render my share of the frames
         timeout-minutes: 105  # stop in time to still upload what was rendered (gaps get filled when stitching)
         run: python src/story/build.py out --stage=render --shard=${{ matrix.shard }}/${{ env.SHARDS }}
+        env:
+          STORY_SAMPLES: ${{ inputs.samples }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
