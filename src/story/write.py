@@ -187,7 +187,7 @@ Return ONLY JSON:
 The first scene's narration must be exactly the rule sentence."""
 
 
-PLACE_WORDS = [  # narration words -> the set that must be on screen (first match wins)
+PLACE_WORDS = [  # narration words -> the set that must be on screen (the last one named wins)
     (r"\bkitchen", "kitchen"), (r"\bbedroom|\b(his|her|my|their) bed\b|\bin bed\b", "bedroom"),
     (r"\bclassroom|\bclass\b|\bteacher", "classroom"), (r"\bschool", "school"),
     (r"\bhospital|\bdoctor|\bnurse", "hospital"), (r"\boffice|\bboss\b|\bdesk\b|\bco-?workers?\b", "office"),
@@ -218,7 +218,8 @@ def match_picture_to_words(scenes, chars):
     shocks = {}
     for sc in scenes:
         text = sc["narration"].lower()
-        place = next((st for pat, st in PLACE_WORDS if re.search(pat, text)), None)
+        hits = [(m.end(), st) for pat, st in PLACE_WORDS for m in re.finditer(pat, text)]
+        place = max(hits)[1] if hits else None  # the last place named is where they end up
         if place and place in V.SETTINGS:
             sc["setting"] = place
         elif prev and sc["setting"] != prev:  # the story didn't say it moved: stay where we were
@@ -683,6 +684,10 @@ def main():
     queue = state.get("series_queue") or []
     if queue and os.environ.get("STORY_MODE") != "long" and os.environ.get("STORY_FRESH") != "1":  # the next part of a series that is already running
         story = queue[0]
+        try:  # parts written before a fix still get the latest picture-matches-words checks
+            match_picture_to_words(story.get("scenes", []), story.get("characters", []))
+        except Exception as e:
+            print("picture check skipped:", e, flush=True)
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(story, indent=2, ensure_ascii=False))
         print(f"next part: {story['title']}", flush=True)
