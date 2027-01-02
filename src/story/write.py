@@ -22,11 +22,12 @@ COLORS = ["#ef4444", "#3b82f6", "#22c55e", "#a855f7", "#f97316", "#eab308", "#ec
           "#ffffff", "#64748b", "#0ea5e9"]
 SEEDS = ["a strange rule about emotions", "a rule about money or prices", "a rule about time",
          "a rule about lies and truth", "a rule about school", "a rule about families", "a rule about friendship",
-         "a rule about birthdays", "a rule about jobs", "a rule about pets", "a rule about sleep and dreams",
+         "a rule about birthdays", "a rule about video games", "a rule about pets", "a rule about sleep and dreams",
          "a rule about food", "a rule about kindness", "a rule about numbers above people's heads",
          "a rule about colors", "a rule about height or size", "a rule about voices", "a rule about wishes",
-         "a rule about shadows", "a rule about phones", "a rule about age", "a rule about weather",
-         "a rule about memories"]
+         "a rule about shadows", "a rule about phones", "a rule about homework", "a rule about weather",
+         "a rule about memories", "a rule about siblings", "a rule about best friends", "a rule about sports",
+         "a rule about lunch at school", "a rule about bullies", "a rule about grades"]
 
 
 def trending(limit=15):
@@ -110,6 +111,11 @@ def prompt(past, seed, guidance, trends=()):
     return f"""You write viral YouTube Shorts in the "In this world..." Roblox animation trend. A narrator states one
 strange rule about the world in the very first line, then a short story shows what that rule does to one main
 character, ending with an emotional or surprising twist that makes people rewatch or comment.
+
+WHO WATCHES: kids and teens (about 9-17) scrolling the Shorts feed, mostly in the US. Pick worlds from THEIR life:
+school, homework, grades, friends, crushes-free friendship drama, siblings, parents, pets, birthdays, video games,
+sports, lunch, sleepovers, phones. Avoid adult worlds (offices, bosses, jobs, taxes, bills, marriage) - those
+stories got far fewer views on this channel. The main character is a kid or teen.
 
 What makes these go viral:
 - First line = the rule, instantly clear and intriguing ("In this world, every lie you tell puts a brick on your head.").
@@ -436,8 +442,10 @@ split it so each part is satisfying to watch but makes people NEED the next part
 apply to the LAST part only; part 1 must end on a cliffhanger.)
 - Part 1: scene 1 is exactly the rule. Setup + trouble starts. Last scene = a cliffhanger: a shocking reveal or an
   impossible choice, said as a statement (not a question), e.g. "Then Mia's number hit zero."
-- Part 2 (the last part): scene 1 = the rule again in a few words + one-line recap ("In this world, lies put bricks
-  on your head. Leo just told the biggest lie of his life."). Things get worse, then the climax, the twist, and a
+- Part 2 (the last part): most viewers of part 2 have NEVER seen part 1 - YouTube shows it to strangers in the
+  feed. So scene 1 must hook a stranger in 2 seconds: the rule + the most dramatic current moment, shown
+  ("In this world, lies put bricks on your head - and Leo's tower is about to fall."), never a dull summary of what
+  already happened. Give part 2 its own "hook" (2-6 words). Things get worse, then the climax, the twist, and a
   COMPLETE, satisfying ending following all the ending rules above (last line must sound like an ending; no
   cliffhanger, no question). The whole story is finished after part 2.
 - Same characters (same ids) in every part.
@@ -448,7 +456,7 @@ Return ONLY JSON:
  "title": "In This World, <short hook> <one emoji>" (max 50 chars, no hashtags, no part number),
  "description": "one sentence teaser + question for comments", "mood": "funny|emotional|eerie|wholesome",
  "characters": [...],
- "parts": [{{"scenes": [{{"narration": "...", "setting": "...", "shot": "...", "focus": "<actor id>", "actors": [...],
+ "parts": [{{"hook": "2-6 word on-screen text for this part", "scenes": [{{"narration": "...", "setting": "...", "shot": "...", "focus": "<actor id>", "actors": [...],
    "props": [...], "effect": "..."}}]}}, ... {PARTS} parts in total]}}"""
 
 
@@ -463,6 +471,8 @@ def split_series(raw):
     out = []
     for n, p in enumerate(parts, 1):
         one = dict(raw, scenes=p["scenes"])
+        if n > 1 and p.get("hook"):  # each part gets its own on-screen hook for strangers in the feed
+            one["hook"] = p["hook"]
         one.pop("parts", None)
         st = clean(one)
         if n > 1 and st["scenes"]:  # parts 2+ open with "rule + recap", not exactly the rule
