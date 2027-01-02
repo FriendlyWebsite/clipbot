@@ -1,0 +1,268 @@
+{
+  "rule": "In this world, every time you fail a task at your job, your age instantly increases by ten years.",
+  "hook": "FAILING AGES YOU FAST",
+  "title": "In This World, Failing a Job Ages You 10 Years ⏳ (Part 2)",
+  "description": "What happens when every mistake steals your youth? Tell us your dream job in the comments!",
+  "mood": "emotional",
+  "ending": "Leo accepts a quiet, low-paying job as a park gardener where failing does not exist, finally living peacefully as a young man surrounded by blooming flowers.",
+  "characters": [
+    {
+      "id": "leo",
+      "name": "Leo",
+      "skin": "#ffdbac",
+      "shirt": "#3b82f6",
+      "pants": "#1e293b",
+      "hair": "#451a03",
+      "hair_style": "short",
+      "accessory": "glasses",
+      "look": "young man, round glasses, blue shirt, dark pants, short brown hair",
+      "size": 1.0
+    },
+    {
+      "id": "boss",
+      "name": "Boss",
+      "skin": "#fcd34d",
+      "shirt": "#ef4444",
+      "pants": "#0f172a",
+      "hair": "#000000",
+      "hair_style": "cap",
+      "accessory": null,
+      "look": "strict boss, red shirt, black cap, angry expression",
+      "size": 1.1
+    }
+  ],
+  "scenes": [
+    {
+      "shots": [],
+      "narration": "In this world, job failures age you instantly, and Leo is now eighty years old.",
+      "setting": "office",
+      "shot": "wide",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "sit",
+          "emotion": "sad",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [
+        {
+          "type": "label_above",
+          "on": "leo",
+          "pos": "center",
+          "count": 1,
+          "label": "Age: 80"
+        }
+      ],
+      "effect": "none"
+    },
+    {
+      "shots": [],
+      "narration": "His boss hands him one final impossible task before firing him forever.",
+      "setting": "office",
+      "shot": "two_shot",
+      "focus": "boss",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "idle",
+          "emotion": "scared",
+          "pos": "left",
+          "facing": "right"
+        },
+        {
+          "id": "boss",
+          "action": "talk",
+          "emotion": "evil",
+          "pos": "right",
+          "facing": "left"
+        }
+      ],
+      "props": [
+        {
+          "type": "box",
+          "on": null,
+          "pos": "right",
+          "count": 1,
+          "label": "Exit"
+        }
+      ],
+      "effect": "none"
+    },
+    {
+      "shots": [],
+      "narration": "Leo packs his small desk and walks out into the sunny city streets.",
+      "setting": "street",
+      "shot": "medium",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "walk",
+          "emotion": "sad",
+          "pos": "center",
+          "facing": "right"
+        }
+      ],
+      "props": [],
+      "effect": "none"
+    },
+    {
+      "shots": [],
+      "narration": "He passes a peaceful community park filled with green grass and blooming flowers.",
+      "setting": "park",
+      "shot": "wide",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "walk",
+          "emotion": "neutral",
+          "pos": "left",
+          "facing": "right"
+        }
+      ],
+      "props": [
+        {
+          "type": "flower",
+          "on": "leo",
+          "pos": "right",
+          "count": 1,
+          "label": ""
+        }
+      ],
+      "effect": "sparkle"
+    },
+    {
+      "shots": [],
+      "narration": "The kind park keeper offers him a simple job watering plants every morning.",
+      "setting": "park",
+      "shot": "medium",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "talk",
+          "emotion": "happy",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [
+        {
+          "type": "heart",
+          "on": null,
+          "pos": "center",
+          "count": 1,
+          "label": "Plants"
+        }
+      ],
+      "effect": "none"
+    },
+    {
+      "shots": [],
+      "narration": "Watering flowers is easy, so Leo never fails and feels his strength returning.",
+      "setting": "park",
+      "shot": "closeup",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "idle",
+          "emotion": "happy",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [
+        {
+          "type": "flower",
+          "on": "leo",
+          "pos": "right",
+          "count": 1,
+          "label": ""
+        }
+      ],
+      "effect": "sparkle"
+    },
+    {
+      "shots": [],
+      "narration": "A magical glow surrounds him as his gray hair turns back to brown.",
+      "setting": "park",
+      "shot": "medium",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "grow",
+          "emotion": "happy",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [
+        {
+          "type": "label_above",
+          "on": "leo",
+          "pos": "center",
+          "count": 1,
+          "label": "Age: 20"
+        }
+      ],
+      "effect": "flash"
+    },
+    {
+      "shots": [],
+      "narration": "Leo smiles in the sunshine, finally learning that the right job is the one that lets you grow.",
+      "setting": "park",
+      "shot": "wide",
+      "focus": "leo",
+      "actors": [
+        {
+          "id": "leo",
+          "action": "celebrate",
+          "emotion": "happy",
+          "pos": "center",
+          "facing": "camera"
+        }
+      ],
+      "props": [],
+      "effect": "confetti"
+    }
+  ],
+  "series": "the-aging-office-4043",
+  "series_name": "The Aging Office",
+  "part": 2,
+  "parts": 2,
+  "seo": {
+    "title": "In This World, Failing a Job Ages You 10 Years ⏳ (Part 2)",
+    "description": "In this world roblox story, every time you fail a task at your job, your age instantly increases by ten years. Watch Leo try to survive his first day!",
+    "tags": [
+      "in this world",
+      "in this world roblox",
+      "in this world roblox story",
+      "in this world roblox shorts",
+      "in this world roblox animation",
+      "roblox story",
+      "roblox storytime",
+      "roblox story animation",
+      "in this world videos",
+      "in this world scary",
+      "roblox story games",
+      "roblox berry avenue",
+      "roblox animation",
+      "story shorts",
+      "animated stories",
+      "animated story",
+      "story time",
+      "in this world stories"
+    ],
+    "hashtags": [
+      "#roblox",
+      "#shorts",
+      "#animation"
+    ]
+  }
+}
